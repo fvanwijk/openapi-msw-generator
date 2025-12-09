@@ -7,6 +7,17 @@ export default defineConfig({
       baseUrl: {
         getBaseUrlFromSpecification: true,
       },
+      indexFiles: false,
+      mode: "single",
+      override: {
+        fetch: {
+          includeHttpResponseReturnType: false,
+        },
+        mutator: {
+          name: "customFetch",
+          path: "./src/customFetch.ts",
+        },
+      },
       client: "react-query",
       httpClient: "fetch",
       prettier: true,

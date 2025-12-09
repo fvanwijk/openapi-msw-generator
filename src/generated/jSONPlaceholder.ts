@@ -24,6 +24,7 @@ import type {
   UseQueryResult
 } from '@tanstack/react-query';
 
+import { customFetch } from '../customFetch';
 export interface Post {
   /** ID of the post */
   id?: number;
@@ -43,21 +44,13 @@ export type DeletePostsId200 = { [key: string]: unknown };
 
 export type DeletePostsId404 = { [key: string]: unknown };
 
+type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+
+
 /**
  * @summary Returns all posts
  */
-export type getPostsResponse200 = {
-  data: Post
-  status: 200
-}
-    
-export type getPostsResponseSuccess = (getPostsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type getPostsResponse = (getPostsResponseSuccess)
-
 export const getGetPostsUrl = () => {
 
 
@@ -66,22 +59,16 @@ export const getGetPostsUrl = () => {
   return `https://jsonplaceholder.typicode.com/posts`
 }
 
-export const getPosts = async ( options?: RequestInit): Promise<getPostsResponse> => {
+export const getPosts = async ( options?: RequestInit): Promise<Post[]> => {
   
-  const res = await fetch(getGetPostsUrl(),
+  return customFetch<Post[]>(getGetPostsUrl(),
   {      
     ...options,
     method: 'GET'
     
     
   }
-)
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  
-  const data: getPostsResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as getPostsResponse
-}
+);}
 
 
 
@@ -94,16 +81,16 @@ export const getGetPostsQueryKey = () => {
     }
 
     
-export const getGetPostsQueryOptions = <TData = Awaited<ReturnType<typeof getPosts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, fetch?: RequestInit}
+export const getGetPostsQueryOptions = <TData = Awaited<ReturnType<typeof getPosts>>, TError = unknown>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetPostsQueryKey();
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPosts>>> = ({ signal }) => getPosts({ signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPosts>>> = ({ signal }) => getPosts({ signal, ...requestOptions });
 
       
 
@@ -123,7 +110,7 @@ export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError
           TError,
           Awaited<ReturnType<typeof getPosts>>
         > , 'initialData'
-      >, fetch?: RequestInit}
+      >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError = unknown>(
@@ -133,11 +120,11 @@ export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError
           TError,
           Awaited<ReturnType<typeof getPosts>>
         > , 'initialData'
-      >, fetch?: RequestInit}
+      >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, fetch?: RequestInit}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -145,7 +132,7 @@ export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError
  */
 
 export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError = unknown>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, fetch?: RequestInit}
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPosts>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -164,18 +151,6 @@ export function useGetPosts<TData = Awaited<ReturnType<typeof getPosts>>, TError
 /**
  * @summary Create a new post
  */
-export type postPostsResponse200 = {
-  data: Post
-  status: 200
-}
-    
-export type postPostsResponseSuccess = (postPostsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type postPostsResponse = (postPostsResponseSuccess)
-
 export const getPostPostsUrl = () => {
 
 
@@ -184,9 +159,9 @@ export const getPostPostsUrl = () => {
   return `https://jsonplaceholder.typicode.com/posts`
 }
 
-export const postPosts = async (post: Post, options?: RequestInit): Promise<postPostsResponse> => {
+export const postPosts = async (post: Post, options?: RequestInit): Promise<Post> => {
   
-  const res = await fetch(getPostPostsUrl(),
+  return customFetch<Post>(getPostPostsUrl(),
   {      
     ...options,
     method: 'POST',
@@ -194,27 +169,21 @@ export const postPosts = async (post: Post, options?: RequestInit): Promise<post
     body: JSON.stringify(
       post,)
   }
-)
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  
-  const data: postPostsResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as postPostsResponse
-}
+);}
 
 
 
 
 export const getPostPostsMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext> => {
 
 const mutationKey = ['postPosts'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
       
 
@@ -222,7 +191,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPosts>>, {data: Post}> = (props) => {
           const {data} = props ?? {};
 
-          return  postPosts(data,fetchOptions)
+          return  postPosts(data,requestOptions)
         }
 
         
@@ -238,7 +207,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
  * @summary Create a new post
  */
 export const usePostPosts = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postPosts>>,
         TError,
@@ -254,25 +223,6 @@ export const usePostPosts = <TError = unknown,
 /**
  * @summary Get a single post
  */
-export type getPostsIdResponse200 = {
-  data: Post
-  status: 200
-}
-
-export type getPostsIdResponse404 = {
-  data: GetPostsId404
-  status: 404
-}
-    
-export type getPostsIdResponseSuccess = (getPostsIdResponse200) & {
-  headers: Headers;
-};
-export type getPostsIdResponseError = (getPostsIdResponse404) & {
-  headers: Headers;
-};
-
-export type getPostsIdResponse = (getPostsIdResponseSuccess | getPostsIdResponseError)
-
 export const getGetPostsIdUrl = (id: string,) => {
 
 
@@ -281,22 +231,16 @@ export const getGetPostsIdUrl = (id: string,) => {
   return `https://jsonplaceholder.typicode.com/posts/${id}`
 }
 
-export const getPostsId = async (id: string, options?: RequestInit): Promise<getPostsIdResponse> => {
+export const getPostsId = async (id: string, options?: RequestInit): Promise<Post> => {
   
-  const res = await fetch(getGetPostsIdUrl(id),
+  return customFetch<Post>(getGetPostsIdUrl(id),
   {      
     ...options,
     method: 'GET'
     
     
   }
-)
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  
-  const data: getPostsIdResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as getPostsIdResponse
-}
+);}
 
 
 
@@ -309,16 +253,16 @@ export const getGetPostsIdQueryKey = (id?: string,) => {
     }
 
     
-export const getGetPostsIdQueryOptions = <TData = Awaited<ReturnType<typeof getPostsId>>, TError = GetPostsId404>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, fetch?: RequestInit}
+export const getGetPostsIdQueryOptions = <TData = Awaited<ReturnType<typeof getPostsId>>, TError = GetPostsId404>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
 ) => {
 
-const {query: queryOptions, fetch: fetchOptions} = options ?? {};
+const {query: queryOptions, request: requestOptions} = options ?? {};
 
   const queryKey =  queryOptions?.queryKey ?? getGetPostsIdQueryKey(id);
 
   
 
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPostsId>>> = ({ signal }) => getPostsId(id, { signal, ...fetchOptions });
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPostsId>>> = ({ signal }) => getPostsId(id, { signal, ...requestOptions });
 
       
 
@@ -338,7 +282,7 @@ export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TE
           TError,
           Awaited<ReturnType<typeof getPostsId>>
         > , 'initialData'
-      >, fetch?: RequestInit}
+      >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TError = GetPostsId404>(
@@ -348,11 +292,11 @@ export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TE
           TError,
           Awaited<ReturnType<typeof getPostsId>>
         > , 'initialData'
-      >, fetch?: RequestInit}
+      >, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TError = GetPostsId404>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, fetch?: RequestInit}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
@@ -360,7 +304,7 @@ export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TE
  */
 
 export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TError = GetPostsId404>(
- id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, fetch?: RequestInit}
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPostsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient 
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
@@ -379,25 +323,6 @@ export function useGetPostsId<TData = Awaited<ReturnType<typeof getPostsId>>, TE
 /**
  * @summary Update a post
  */
-export type putPostsIdResponse200 = {
-  data: Post
-  status: 200
-}
-
-export type putPostsIdResponse404 = {
-  data: PutPostsId404
-  status: 404
-}
-    
-export type putPostsIdResponseSuccess = (putPostsIdResponse200) & {
-  headers: Headers;
-};
-export type putPostsIdResponseError = (putPostsIdResponse404) & {
-  headers: Headers;
-};
-
-export type putPostsIdResponse = (putPostsIdResponseSuccess | putPostsIdResponseError)
-
 export const getPutPostsIdUrl = (id: string,) => {
 
 
@@ -407,9 +332,9 @@ export const getPutPostsIdUrl = (id: string,) => {
 }
 
 export const putPostsId = async (id: string,
-    post: Post, options?: RequestInit): Promise<putPostsIdResponse> => {
+    post: Post, options?: RequestInit): Promise<Post> => {
   
-  const res = await fetch(getPutPostsIdUrl(id),
+  return customFetch<Post>(getPutPostsIdUrl(id),
   {      
     ...options,
     method: 'PUT',
@@ -417,27 +342,21 @@ export const putPostsId = async (id: string,
     body: JSON.stringify(
       post,)
   }
-)
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  
-  const data: putPostsIdResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as putPostsIdResponse
-}
+);}
 
 
 
 
 export const getPutPostsIdMutationOptions = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext> => {
 
 const mutationKey = ['putPostsId'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
       
 
@@ -445,7 +364,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPostsId>>, {id: string;data: Post}> = (props) => {
           const {id,data} = props ?? {};
 
-          return  putPostsId(id,data,fetchOptions)
+          return  putPostsId(id,data,requestOptions)
         }
 
         
@@ -461,7 +380,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
  * @summary Update a post
  */
 export const usePutPostsId = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof putPostsId>>,
         TError,
@@ -477,25 +396,6 @@ export const usePutPostsId = <TError = PutPostsId404,
 /**
  * @summary Delete a post
  */
-export type deletePostsIdResponse200 = {
-  data: DeletePostsId200
-  status: 200
-}
-
-export type deletePostsIdResponse404 = {
-  data: DeletePostsId404
-  status: 404
-}
-    
-export type deletePostsIdResponseSuccess = (deletePostsIdResponse200) & {
-  headers: Headers;
-};
-export type deletePostsIdResponseError = (deletePostsIdResponse404) & {
-  headers: Headers;
-};
-
-export type deletePostsIdResponse = (deletePostsIdResponseSuccess | deletePostsIdResponseError)
-
 export const getDeletePostsIdUrl = (id: string,) => {
 
 
@@ -504,36 +404,30 @@ export const getDeletePostsIdUrl = (id: string,) => {
   return `https://jsonplaceholder.typicode.com/posts/${id}`
 }
 
-export const deletePostsId = async (id: string, options?: RequestInit): Promise<deletePostsIdResponse> => {
+export const deletePostsId = async (id: string, options?: RequestInit): Promise<DeletePostsId200> => {
   
-  const res = await fetch(getDeletePostsIdUrl(id),
+  return customFetch<DeletePostsId200>(getDeletePostsIdUrl(id),
   {      
     ...options,
     method: 'DELETE'
     
     
   }
-)
-
-  const body = [204, 205, 304].includes(res.status) ? null : await res.text();
-  
-  const data: deletePostsIdResponse['data'] = body ? JSON.parse(body) : {}
-  return { data, status: res.status, headers: res.headers } as deletePostsIdResponse
-}
+);}
 
 
 
 
 export const getDeletePostsIdMutationOptions = <TError = DeletePostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostsId>>, TError,{id: string}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostsId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
 ): UseMutationOptions<Awaited<ReturnType<typeof deletePostsId>>, TError,{id: string}, TContext> => {
 
 const mutationKey = ['deletePostsId'];
-const {mutation: mutationOptions, fetch: fetchOptions} = options ?
+const {mutation: mutationOptions, request: requestOptions} = options ?
       options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
       options
       : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, fetch: undefined};
+      : {mutation: { mutationKey, }, request: undefined};
 
       
 
@@ -541,7 +435,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePostsId>>, {id: string}> = (props) => {
           const {id} = props ?? {};
 
-          return  deletePostsId(id,fetchOptions)
+          return  deletePostsId(id,requestOptions)
         }
 
         
@@ -557,7 +451,7 @@ const {mutation: mutationOptions, fetch: fetchOptions} = options ?
  * @summary Delete a post
  */
 export const useDeletePostsId = <TError = DeletePostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostsId>>, TError,{id: string}, TContext>, fetch?: RequestInit}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostsId>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof deletePostsId>>,
         TError,
