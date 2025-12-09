@@ -17,6 +17,11 @@ export default defineConfig({
           name: "customFetch",
           path: "./src/customFetch.ts",
         },
+        query: {
+          signal: true,
+          useQuery: true,
+          useSuspenseQuery: true,
+        },
       },
       client: "react-query",
       httpClient: "fetch",

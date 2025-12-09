@@ -1,4 +1,4 @@
-import { useGetPosts } from "./generated/jSONPlaceholder";
+import { useGetPostsSuspense } from "./generated/jSONPlaceholder";
 import {
   Table,
   TableHead,
@@ -7,9 +7,10 @@ import {
   TableHeader,
   TableCell,
 } from "./components/Table";
+import { Link } from "react-router-dom";
 
 export const Home = () => {
-  const { data, isLoading, isError } = useGetPosts();
+  const { data } = useGetPostsSuspense();
 
   return (
     <div className="p-6">
@@ -24,19 +25,7 @@ export const Home = () => {
           </tr>
         </TableHead>
         <TableBody>
-          {isLoading ? (
-            <TableRow>
-              <TableCell colSpan={3} className="text-center">
-                Loading...
-              </TableCell>
-            </TableRow>
-          ) : isError ? (
-            <TableRow>
-              <TableCell colSpan={3} className="text-center text-red-600">
-                Error loading posts.
-              </TableCell>
-            </TableRow>
-          ) : !data || data.length === 0 ? (
+          {data.length === 0 ? (
             <TableRow>
               <TableCell colSpan={3} className="text-center text-gray-500">
                 No posts found.
@@ -48,8 +37,8 @@ export const Home = () => {
                 <TableCell className="whitespace-nowrap text-gray-900">
                   {post.id}
                 </TableCell>
-                <TableCell className="font-medium text-gray-900">
-                  {post.title}
+                <TableCell className="font-medium text-gray-900 underline hover:no-underline">
+                  <Link to={`/posts/${post.id}`}>{post.title}</Link>
                 </TableCell>
                 <TableCell className="text-gray-600">{post.body}</TableCell>
               </TableRow>
