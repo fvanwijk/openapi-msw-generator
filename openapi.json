@@ -18,6 +18,7 @@
   "paths": {
     "/posts": {
       "get": {
+        "operationId": "GetPosts",
         "tags": ["posts"],
         "summary": "Returns all posts",
         "responses": {
@@ -50,7 +51,7 @@
           "required": true
         },
         "responses": {
-          "200": {
+          "205": {
             "description": "A post was created",
             "content": {
               "application/json": {
@@ -143,16 +144,8 @@
         "tags": ["post"],
         "summary": "Delete a post",
         "responses": {
-          "200": {
-            "description": "All went well",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {}
-                }
-              }
-            }
+          "204": {
+            "description": "All went well"
           },
           "404": {
             "description": "Post not found",
@@ -175,7 +168,7 @@
         "type": "object",
         "properties": {
           "id": {
-            "type": "number",
+            "type": "string",
             "description": "ID of the post"
           },
           "title": {
@@ -187,7 +180,7 @@
             "description": "Body of the post"
           },
           "userId": {
-            "type": "number",
+            "type": "string",
             "description": "ID of the user who created the post"
           }
         }

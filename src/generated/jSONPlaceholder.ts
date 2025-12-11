@@ -30,20 +30,18 @@ import type {
 import { customFetch } from '../customFetch';
 export interface Post {
   /** ID of the post */
-  id?: number;
+  id?: string;
   /** Title of the post */
   title?: string;
   /** Body of the post */
   body?: string;
   /** ID of the user who created the post */
-  userId?: number;
+  userId?: string;
 }
 
 export type GetPostsId404 = { [key: string]: unknown };
 
 export type PutPostsId404 = { [key: string]: unknown };
-
-export type DeletePostsId200 = { [key: string]: unknown };
 
 export type DeletePostsId404 = { [key: string]: unknown };
 
@@ -515,9 +513,9 @@ export const getDeletePostsIdUrl = (id: string,) => {
   return `https://jsonplaceholder.typicode.com/posts/${id}`
 }
 
-export const deletePostsId = async (id: string, options?: RequestInit): Promise<DeletePostsId200> => {
+export const deletePostsId = async (id: string, options?: RequestInit): Promise<void> => {
   
-  return customFetch<DeletePostsId200>(getDeletePostsIdUrl(id),
+  return customFetch<void>(getDeletePostsIdUrl(id),
   {      
     ...options,
     method: 'DELETE'

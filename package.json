@@ -8,10 +8,12 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
-    "generate:api": "orval --config orval.config.ts"
+    "generate:api": "orval --config orval.config.ts",
+    "generate:msw": "tsx scripts/generate-msw.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
+    "@msw/data": "1.1.2",
     "@tabler/icons-react": "3.35.0",
     "@tailwindcss/vite": "4.1.17",
     "@tanstack/react-query": "5.90.12",
@@ -36,6 +38,7 @@
     "globals": "^16.5.0",
     "msw": "2.12.4",
     "orval": "7.13.2",
+    "tsx": "4.21.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.46.4",
     "vite": "^7.2.4"
