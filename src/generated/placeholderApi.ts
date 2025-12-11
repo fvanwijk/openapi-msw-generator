@@ -28,6 +28,20 @@ import type {
 } from '@tanstack/react-query';
 
 import { customFetch } from '../customFetch';
+/**
+ * Category of the post
+ */
+export type PostCategory = typeof PostCategory[keyof typeof PostCategory];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PostCategory = {
+  tech: 'tech',
+  lifestyle: 'lifestyle',
+  education: 'education',
+  entertainment: 'entertainment',
+} as const;
+
 export interface Post {
   /** ID of the post */
   id?: string;
@@ -37,7 +51,43 @@ export interface Post {
   body?: string;
   /** ID of the user who created the post */
   userId?: string;
+  /** Most important comment */
+  highlightedComment?: Comment;
+  /** Comments on the post */
+  comments?: Comment[];
+  /** Whether the post is public */
+  isPublic?: boolean;
+  /** Category of the post */
+  category?: PostCategory;
+  tags?: Tag[];
 }
+
+export interface Comment {
+  /** ID of the comment */
+  id?: string;
+  /** ID of the post the comment belongs to */
+  postId?: string;
+  /** Name of the comment author */
+  name?: string;
+  /** Email of the comment author */
+  email?: string;
+  /** Body of the comment */
+  body?: string;
+}
+
+/**
+ * Tags associated with the post
+ */
+export type Tag = typeof Tag[keyof typeof Tag];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const Tag = {
+  draft: 'draft',
+  public: 'public',
+  featured: 'featured',
+  archived: 'archived',
+} as const;
 
 export type GetPostsId404 = { [key: string]: unknown };
 

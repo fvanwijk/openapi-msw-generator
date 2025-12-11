@@ -9,7 +9,9 @@ import {
   generateCombinedFile,
   generateMainHandlerFile,
 } from "./generate-msw/code-generator.js";
+import { generateDefaultsFile } from "./generate-msw/mock-factory.js";
 import { loadConfig } from "./generate-msw/config-loader.js";
+import { toCamelCase } from "./generate-msw/string-utils.js";
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -38,8 +40,16 @@ async function main() {
   }
 
   // Generate combined files (handlers + mocks) grouped by schema
-  const schemaNames: string[] = [];
+  const schemaNameMap = new Map<string, string>(); // Map of fileName -> identifierName
   const usePerHandlerDelay = config.globalDelay === false;
+
+  // Generate defaults file if it doesn't exist (won't overwrite manual edits)
+  const defaultsPath = path.join(mocksDir, "defaults.ts");
+  if (!fs.existsSync(defaultsPath)) {
+    const defaultsContent = generateDefaultsFile(schemas, config.tsTypesPath);
+    fs.writeFileSync(defaultsPath, defaultsContent);
+    console.log(`Generated ${path.relative(cwd, defaultsPath)}`);
+  }
 
   for (const [schemaName, schemaHandlers] of handlers.entries()) {
     if (schemaName === "default") {
@@ -52,28 +62,34 @@ async function main() {
       continue;
     }
 
-    schemaNames.push(schemaName);
+    const identifierName = toCamelCase(schemaName);
+    const fileName = identifierName; // Use sanitized name as file name
+    schemaNameMap.set(fileName, identifierName);
+
     const combinedContent = generateCombinedFile(
       schemaName,
       schemaHandlers,
       baseUrl,
       schemas[schemaName],
       schemas,
-      config.typesDir,
-      usePerHandlerDelay
+      config.tsTypesPath,
+      usePerHandlerDelay,
+      config.zodSchemasPath
     );
-    const fileName = `${schemaName}.ts`;
-    fs.writeFileSync(path.join(mocksDir, fileName), combinedContent);
-    console.log(`Generated mocks/${fileName}`);
+    const fileNameWithExt = `${fileName}.ts`;
+    const schemaPath = path.join(mocksDir, fileNameWithExt);
+    fs.writeFileSync(schemaPath, combinedContent);
+    console.log(`Generated ${path.relative(cwd, schemaPath)}`);
   }
 
   // Generate main handlers file
   const mainHandlerContent = generateMainHandlerFile(
-    schemaNames,
+    schemaNameMap,
     config.globalDelay ?? true
   );
-  fs.writeFileSync(path.join(mocksDir, "handlers.ts"), mainHandlerContent);
-  console.log("Generated handlers.ts");
+  const handlersPath = path.join(mocksDir, "handlers.ts");
+  fs.writeFileSync(handlersPath, mainHandlerContent);
+  console.log(`Generated ${path.relative(cwd, handlersPath)}`);
 
   console.log("\n✅ MSW handlers and mocks generated successfully!");
 }

@@ -4,8 +4,9 @@ import { pathToFileURL } from "url";
 
 export interface GenerateMswConfig {
   openApiPath: string;
-  typesDir: string;
+  tsTypesPath: string;
   globalDelay?: boolean | number;
+  zodSchemasPath?: string;
 }
 
 export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
@@ -18,7 +19,7 @@ export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
     console.error("Please create a generate-msw.config.ts file with:");
     console.error("export default {");
     console.error("  openApiPath: string,");
-    console.error("  typesDir: string");
+    console.error("  tsTypesPath: string");
     console.error("}");
     process.exit(1);
   }
@@ -28,9 +29,9 @@ export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
     const configModule = await import(configUrl);
     const config = configModule.default as GenerateMswConfig;
 
-    if (!config.openApiPath || !config.typesDir) {
+    if (!config.openApiPath || !config.tsTypesPath) {
       console.error("Error: Invalid config file");
-      console.error("Config must contain 'openApiPath' and 'typesDir'");
+      console.error("Config must contain 'openApiPath' and 'tsTypesPath'");
       process.exit(1);
     }
 

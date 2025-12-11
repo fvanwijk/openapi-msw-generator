@@ -1,7 +1,7 @@
 import { defineConfig } from "orval";
 
 export default defineConfig({
-  jsonPlaceholderApi: {
+  placeholderApi: {
     input: "./openapi.json",
     output: {
       baseUrl: {
@@ -26,7 +26,28 @@ export default defineConfig({
       client: "react-query",
       httpClient: "fetch",
       prettier: true,
-      target: "./src/generated",
+      target: "./src/generated/placeholderApi.ts",
+    },
+  },
+  zod: {
+    input: "./openapi.json",
+    output: {
+      indexFiles: false,
+      mode: "single",
+      client: "zod",
+      prettier: true,
+      target: "./src/generated/placeholderApi.zod.ts",
+      override: {
+        zod: {
+          generate: {
+            param: false,
+            body: false,
+            response: true,
+            query: false,
+            header: false,
+          },
+        },
+      },
     },
   },
 });

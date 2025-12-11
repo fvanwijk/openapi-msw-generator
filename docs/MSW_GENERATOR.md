@@ -41,6 +41,7 @@ export default {
 
 - `openApiPath`: Path to your OpenAPI specification file (relative or absolute)
 - `typesDir`: Import path for generated TypeScript types (relative to mocks directory)
+- `zodSchemasPath`: (Optional) Import path for generated Zod schemas (relative to mocks directory). When provided, creates MSW Data collections seeded with 5 items per schema
 - `globalDelay`: (Optional) Controls delay behavior:
   - `true` (default): Adds global delay handler with MSW's default delay (`await delay()`)
   - `number`: Adds global delay handler with custom milliseconds (`await delay(500)`)
@@ -99,6 +100,8 @@ The generator creates two types of files in `src/mocks/`:
 
 One file per OpenAPI schema containing:
 
+- **Zod imports** (if `zodSchemasPath` configured): Imports the response schema for MSW Data collections
+- **MSW Data Collection** (if `zodSchemasPath` configured): Exported collection seeded with 5 items
 - **Mock factory functions**: `createPost()` for single instances, `createPosts(length)` for arrays
 - **MSW handlers**: Type-safe request handlers for all endpoints returning that schema
 - **Handler exports**: Array of all handlers for the schema (e.g., `postHandlers`)
@@ -106,10 +109,20 @@ One file per OpenAPI schema containing:
 Example structure:
 
 - Type imports from your generated types
+- Zod schema imports and MSW Data collection (optional)
 - Mock factory with default values and overrides support
 - Array factory with configurable length
 - HTTP handlers (GET, POST, PUT, PATCH, DELETE) with proper TypeScript generics
 - Exported handler array for easy composition
+
+When `zodSchemasPath` is configured:
+
+```typescript
+import { getPostsIdResponse } from "../generated/placeholderApi.zod";
+import { Collection } from "@msw/data";
+export const postCollection = new Collection({ schema: getPostsIdResponse });
+postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }));
+```
 
 ### 2. Main Handler File (`handlers.ts`)
 

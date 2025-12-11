@@ -136,8 +136,8 @@ export function parseOpenAPI(spec: OpenAPISpec): {
           statusCode,
         };
 
-        // Group by schema name (or 'default' if no schema)
-        const groupKey = responseSchema || "default";
+        // Group by schema name, falling back to tag if no response schema
+        const groupKey = responseSchema || tag;
         if (!handlersBySchema.has(groupKey)) {
           handlersBySchema.set(groupKey, []);
         }

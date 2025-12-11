@@ -15,13 +15,16 @@ function getHttpMethod(method: string): string {
 export function generateHandlerCode(
   handler: Handler,
   baseUrl: string,
-  usePerHandlerDelay: boolean = false
+  usePerHandlerDelay: boolean = false,
+  useCollection: boolean = false,
+  schemaName?: string
 ): string {
   const httpMethod = getHttpMethod(handler.method);
   // Convert OpenAPI path params {id} to MSW format :id
   const mswPath = handler.path.replace(/\{([^}]+)\}/g, ":$1");
   const fullUrl = `*${mswPath}`;
   const hasParams = handler.pathParams && handler.pathParams.length > 0;
+  const collectionName = schemaName ? `${schemaName}Collection` : null;
 
   let handlerBody = "";
   let genericArgs = "";
@@ -43,10 +46,31 @@ export function generateHandlerCode(
   if (!handler.responseSchema) {
     // No schema, return appropriate response based on status code
     genericArgs = hasParams ? `<${pathParamsType}>` : "";
-    if (isNoContent) {
-      handlerBody = `${delayLine}\n  return new HttpResponse(null, { status: ${statusCode} });`;
+    if (
+      handler.method === "delete" &&
+      useCollection &&
+      collectionName &&
+      hasParams
+    ) {
+      // DELETE with collection
+      const lines = [
+        delayLine && "await delay();",
+        `await ${collectionName}.delete(q => q.where(params));`,
+        `return new HttpResponse(null, { status: ${statusCode} });`,
+      ].filter(Boolean);
+      handlerBody = lines.join("\n");
+    } else if (isNoContent) {
+      const lines = [
+        delayLine && "await delay();",
+        `return new HttpResponse(null, { status: ${statusCode} });`,
+      ].filter(Boolean);
+      handlerBody = lines.join("\n");
     } else {
-      handlerBody = `${delayLine}\n  return HttpResponse.json({});`;
+      const lines = [
+        delayLine && "await delay();",
+        "return HttpResponse.json({});",
+      ].filter(Boolean);
+      handlerBody = lines.join("\n");
     }
   } else {
     const typeName = toPascalCase(handler.responseSchema);
@@ -54,68 +78,145 @@ export function generateHandlerCode(
     if (handler.method === "get" && !hasParams && handler.isArray) {
       // GET all items (array)
       genericArgs = `<never, never, ${typeName}[]>`;
-      handlerBody = `${delayLine}\n  return HttpResponse.json(create${typeName}s());`;
+      if (useCollection && collectionName) {
+        const lines = [
+          delayLine && "await delay();",
+          `return HttpResponse.json(${collectionName}.all());`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      } else {
+        const lines = [
+          delayLine && "await delay();",
+          `return HttpResponse.json(create${typeName}s());`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      }
     } else if (handler.method === "get" && hasParams) {
       // GET single item
       genericArgs = `<${pathParamsType}, never, ${typeName}>`;
-      const paramDestructure = handler
-        .pathParams!.map((p) => p.name)
-        .join(", ");
-      const paramConversions = handler
-        .pathParams!.map((p) =>
-          p.type === "number" ? `${p.name}: Number(${p.name})` : `${p.name}`
-        )
-        .join(", ");
-      handlerBody = `  const { ${paramDestructure} } = params;${delayLine}
-  return HttpResponse.json(create${typeName}({ ${paramConversions} }));`;
+
+      if (useCollection && collectionName) {
+        const lines = [
+          delayLine && "await delay();",
+          `const item = await ${collectionName}.findFirst(q => q.where(params));`,
+          "return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      } else {
+        const lines = [
+          delayLine && "await delay();",
+          `return HttpResponse.json(create${typeName}(params));`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      }
     } else if (handler.method === "post") {
       // POST create item
       genericArgs = `<never, ${typeName}, ${typeName}>`;
-      if (handler.requestSchema === handler.responseSchema) {
-        handlerBody = `  const body = await request.json();${delayLine}
-  return HttpResponse.json(body);`;
+      if (useCollection && collectionName) {
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          `const created = await ${collectionName}.create(create${typeName}(body));`,
+          "return HttpResponse.json(created);",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      } else if (handler.requestSchema === handler.responseSchema) {
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          `return HttpResponse.json(create${typeName}(body));`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
       } else {
-        handlerBody = `  const body = await request.json();${delayLine}
-  return HttpResponse.json(create${typeName}(body));`;
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          `return HttpResponse.json(create${typeName}(body));`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
       }
     } else if (handler.method === "put" || handler.method === "patch") {
       // PUT/PATCH update item
-      genericArgs = `<${pathParamsType}, Partial<${typeName}>, ${typeName}>`;
-      if (handler.requestSchema === handler.responseSchema) {
-        const paramDestructure =
-          handler.pathParams?.map((p) => p.name).join(", ") || "";
-        handlerBody = `  const { ${paramDestructure} } = params;
-  const body = await request.json();${delayLine}
-  return HttpResponse.json(body);`;
+      const requestType =
+        handler.method === "patch" ? `Partial<${typeName}>` : typeName;
+      genericArgs = `<${pathParamsType}, ${requestType}, ${typeName}>`;
+
+      if (useCollection && collectionName) {
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          `const updated = await ${collectionName}.update(q => q.where(params), {`,
+          "  data(item) {",
+          "    Object.assign(item, body);",
+          "  },",
+          "});",
+          "return updated ? HttpResponse.json(updated) : new HttpResponse(null, { status: 404 });",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      } else if (handler.requestSchema === handler.responseSchema) {
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          "return HttpResponse.json(body);",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
       } else {
-        const paramDestructure =
-          handler.pathParams?.map((p) => p.name).join(", ") || "";
-        const paramConversions =
-          handler.pathParams
-            ?.map((p) =>
-              p.type === "number" ? `${p.name}: Number(${p.name})` : `${p.name}`
-            )
-            .join(", ") || "";
-        handlerBody = `  const { ${paramDestructure} } = params;
-  const body = await request.json();${delayLine}
-  return HttpResponse.json(create${typeName}({ ...body, ${paramConversions} }));`;
+        const lines = [
+          "const body = await request.json();",
+          delayLine && "await delay();",
+          `return HttpResponse.json(create${typeName}({ ...body, ...params }));`,
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
       }
     } else if (handler.method === "delete") {
       // DELETE item
       genericArgs = `<${pathParamsType}>`;
-      handlerBody = `${delayLine}\n  return new HttpResponse(null, { status: 204 });`;
+      if (useCollection && collectionName && hasParams) {
+        const lines = [
+          delayLine && "await delay();",
+          `await ${collectionName}.delete(q => q.where(params));`,
+          "return new HttpResponse(null, { status: 204 });",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      } else {
+        const lines = [
+          delayLine && "await delay();",
+          "return new HttpResponse(null, { status: 204 });",
+        ].filter(Boolean);
+        handlerBody = lines.join("\n");
+      }
     } else {
       // Default fallback
       genericArgs = `<never, never, ${typeName}>`;
-      handlerBody = `${delayLine}\n  return HttpResponse.json(create${typeName}());`;
+      const lines = [
+        delayLine && "await delay();",
+        `return HttpResponse.json(create${typeName}());`,
+      ].filter(Boolean);
+      handlerBody = lines.join("\n");
     }
   }
 
-  const signature = hasParams
-    ? `async ({ params, request })`
-    : `async ({ request })`;
+  // Determine if request is used (POST, PUT, PATCH methods typically use request body)
+  const needsRequest =
+    handler.method === "post" ||
+    handler.method === "put" ||
+    handler.method === "patch";
+
+  const signatureParams = [hasParams && "params", needsRequest && "request"]
+    .filter(Boolean)
+    .join(", ");
+
+  const signature = signatureParams
+    ? `async ({ ${signatureParams} })`
+    : `async ()`;
+
+  // Ensure handlerBody has proper indentation (2 spaces for each line)
+  const indentedHandlerBody = handlerBody
+    .split("\n")
+    .map((line) => `  ${line}`)
+    .join("\n");
 
   return `export const ${handler.name} = http.${httpMethod}${genericArgs}("${fullUrl}", ${signature} => {
-${handlerBody}
+${indentedHandlerBody}
 });`;
 }

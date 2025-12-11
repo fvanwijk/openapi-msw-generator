@@ -1,36 +1,45 @@
-import type { Post } from "../generated/jSONPlaceholder";
+import { Collection } from "@msw/data";
 import { http, HttpResponse } from "msw";
+import type { Post } from "../generated/placeholderApi.ts";
+import { defaultPost } from "./defaults";
+import { getPostsIdResponse } from "../generated/placeholderApi.zod.ts";
 
 export const createPost = (overrides: Partial<Post> = {}): Post => ({
-  id: "",
-  title: "",
-  body: "",
-  userId: "",
+  ...defaultPost(),
   ...overrides,
 });
 
-export const createPosts = (length = 3): Post[] =>
-  Array.from({ length }, (_, i) => createPost({ id: String(i + 1) }));
+export const postCollection = new Collection({ schema: getPostsIdResponse });
+postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }));
 
-export const getPostsHandler = http.get<never, never, Post[]>("*/posts", async ({ request }) => {
-
-  return HttpResponse.json(createPosts());
+export const getPostsHandler = http.get<never, never, Post[]>("*/posts", async () => {
+  return HttpResponse.json(postCollection.all());
 });
 
 export const postPostsHandler = http.post<never, Post, Post>("*/posts", async ({ request }) => {
   const body = await request.json();
-  return HttpResponse.json(body);
+  const created = await postCollection.create(createPost(body));
+  return HttpResponse.json(created);
 });
 
-export const getPostsIdHandler = http.get<{ id: string }, never, Post>("*/posts/:id", async ({ params, request }) => {
-  const { id } = params;
-  return HttpResponse.json(createPost({ id }));
+export const getPostsIdHandler = http.get<{ id: string }, never, Post>("*/posts/:id", async ({ params }) => {
+  const item = await postCollection.findFirst(q => q.where(params));
+  return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
 });
 
-export const putPostsIdHandler = http.put<{ id: string }, Partial<Post>, Post>("*/posts/:id", async ({ params, request }) => {
-  const { id } = params;
+export const putPostsIdHandler = http.put<{ id: string }, Post, Post>("*/posts/:id", async ({ params, request }) => {
   const body = await request.json();
-  return HttpResponse.json(body);
+  const updated = await postCollection.update(q => q.where(params), {
+    data(item) {
+      Object.assign(item, body);
+    },
+  });
+  return updated ? HttpResponse.json(updated) : new HttpResponse(null, { status: 404 });
+});
+
+export const deletePostsIdHandler = http.delete<{ id: string }>("*/posts/:id", async ({ params }) => {
+  await postCollection.delete(q => q.where(params));
+  return new HttpResponse(null, { status: 204 });
 });
 
 export const postHandlers = [
@@ -38,4 +47,5 @@ export const postHandlers = [
   postPostsHandler,
   getPostsIdHandler,
   putPostsIdHandler,
+  deletePostsIdHandler,
 ];

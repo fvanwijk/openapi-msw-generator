@@ -1,7 +1,40 @@
 import { toPascalCase } from "./string-utils.js";
 
-function getDefaultValue(type: string): string {
-  switch (type) {
+function extractSchemaNameFromRef(ref: string): string | null {
+  const match = ref.match(/#\/components\/schemas\/(.+)$/);
+  return match ? match[1] : null;
+}
+
+function getDefaultValue(propSchema: any): string {
+  // Handle inline enum - use first non-null value
+  if (propSchema.enum && Array.isArray(propSchema.enum)) {
+    const firstValue = propSchema.enum.find((val: any) => val !== null);
+    return typeof firstValue === "string"
+      ? `"${firstValue}"`
+      : String(firstValue);
+  }
+
+  // Handle $ref (object reference) - call the factory function
+  if (propSchema.$ref) {
+    const refSchemaName = extractSchemaNameFromRef(propSchema.$ref);
+    if (refSchemaName) {
+      const typeName = toPascalCase(refSchemaName);
+      return `default${typeName}()`;
+    }
+  }
+
+  // Handle array with $ref items - call factory function
+  if (propSchema.type === "array" && propSchema.items?.$ref) {
+    const refSchemaName = extractSchemaNameFromRef(propSchema.items.$ref);
+    if (refSchemaName) {
+      const typeName = toPascalCase(refSchemaName);
+      return `[default${typeName}()]`;
+    }
+    return "[]";
+  }
+
+  // Handle primitive types
+  switch (propSchema.type) {
     case "string":
       return '""';
     case "number":
@@ -14,40 +47,62 @@ function getDefaultValue(type: string): string {
     case "object":
       return "{}";
     default:
-      return '""';
+      return "null";
   }
 }
 
-export function generateMockFactory(
+export function generateMockFactory(schemaName: string): string {
+  const typeName = toPascalCase(schemaName);
+
+  return `export const create${typeName} = (overrides: Partial<${typeName}> = {}): ${typeName} => ({
+  ...default${typeName}(),
+  ...overrides,
+});`;
+}
+
+export function generateDefaultsFactory(
   schemaName: string,
-  schema: any,
-  allSchemas: Record<string, any>
+  schema: any
 ): string {
   const typeName = toPascalCase(schemaName);
+
+  // Handle enum types - return the first non-null enum value
+  if (schema.enum && Array.isArray(schema.enum)) {
+    const firstValue = schema.enum.find((val: any) => val !== null);
+    const enumValue =
+      typeof firstValue === "string" ? `"${firstValue}"` : String(firstValue);
+    return `export const default${typeName} = (): ${typeName} => ${enumValue};`;
+  }
+
   const properties = schema.properties || {};
-  const hasId = properties.id !== undefined;
-  const idType = properties.id?.type;
 
   const propertyLines = Object.entries(properties)
     .map(([propName, propSchema]: [string, any]) => {
-      const defaultValue = getDefaultValue(propSchema.type);
+      const defaultValue = getDefaultValue(propSchema);
       return `  ${propName}: ${defaultValue},`;
     })
     .join("\n");
 
-  const singleFactory = `export const create${typeName} = (overrides: Partial<${typeName}> = {}): ${typeName} => ({
+  return `export const default${typeName} = (): ${typeName} => ({
 ${propertyLines}
-  ...overrides,
 });`;
+}
 
-  // Generate array factory
-  let idIncrement = `{}`;
-  if (hasId) {
-    const idValue = idType === "string" ? "String(i + 1)" : "i + 1";
-    idIncrement = `{ id: ${idValue} }`;
-  }
-  const arrayFactory = `\nexport const create${typeName}s = (length = 3): ${typeName}[] =>
-  Array.from({ length }, (_, i) => create${typeName}(${idIncrement}));`;
+export function generateDefaultsFile(
+  schemas: Record<string, any>,
+  tsTypesPath: string
+): string {
+  const typeNames = Object.keys(schemas).map((schemaName) =>
+    toPascalCase(schemaName)
+  );
+  const importStatement = `import type { ${typeNames.join(
+    ", "
+  )} } from "${tsTypesPath}";`;
 
-  return singleFactory + "\n" + arrayFactory;
+  // No need for topological sort with functions - they can reference each other
+  const defaultExports = Object.entries(schemas)
+    .map(([schemaName, schema]) => generateDefaultsFactory(schemaName, schema))
+    .join("\n\n");
+
+  return `${importStatement}\n\n${defaultExports}\n`;
 }
