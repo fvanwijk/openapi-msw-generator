@@ -11,28 +11,18 @@ export function generateCombinedFile(
   allSchemas: Record<string, any>,
   typesImportPath: string,
   usePerHandlerDelay: boolean = false,
-  zodSchemasPath?: string
+  useCollections: boolean = true
 ): string {
   const typeName = toPascalCase(schemaName);
   const identifierName = toCamelCase(schemaName); // Sanitized name for identifiers
   const delayImport = usePerHandlerDelay ? ", delay" : "";
 
-  // Find GET single item handler to derive the zod schema name
-  const getSingleHandler = handlers.find(
-    (h) => h.method === "get" && h.pathParams && h.pathParams.length > 0
-  );
-
-  let zodSchemaName = null;
-  if (getSingleHandler) {
-    // Generate zod schema name from handler name: getPostsIdHandler -> getPostsIdResponse
-    const handlerName = getSingleHandler.name.replace(/Handler$/, "");
-    zodSchemaName = `${handlerName}Response`;
-  }
+  const schemaVarName = `${identifierName}Schema`;
 
   // Build imports in sorted order
   const importLines: string[] = [];
 
-  if (zodSchemasPath && zodSchemaName) {
+  if (useCollections) {
     importLines.push(`import { Collection } from "@msw/data";`);
   }
 
@@ -42,15 +32,15 @@ export function generateCombinedFile(
     `import { default${typeName}, mapToQueryCondition } from "./config/${identifierName}";`
   );
 
-  if (zodSchemasPath && zodSchemaName) {
-    importLines.push(`import { ${zodSchemaName} } from "${zodSchemasPath}";`);
+  if (useCollections) {
+    importLines.push(`import { ${schemaVarName} } from "./schemas";`);
   }
 
   const allImports = importLines.join("\n");
 
   // Collection initialization code
   let collectionInit = "";
-  if (zodSchemasPath && zodSchemaName) {
+  if (useCollections) {
     const hasId = schema.properties?.id !== undefined;
     const idType = schema.properties?.id?.type;
 
@@ -64,14 +54,14 @@ export function generateCombinedFile(
     }
 
     const createCall = `create${typeName}(${idOverride})`;
-    collectionInit = `export const ${identifierName}Collection = new Collection({ schema: ${zodSchemaName} });\n${identifierName}Collection.createMany(5, (i) => ${createCall});`;
+    collectionInit = `export const ${identifierName}Collection = new Collection({ schema: ${schemaVarName} });\n${identifierName}Collection.createMany(5, (i) => ${createCall});`;
   }
 
   // Generate mock factories
   const mockFactory = generateMockFactory(schemaName);
 
   // Generate handlers
-  const useCollection = !!zodSchemasPath;
+  const useCollection = useCollections;
   const handlerCodes = handlers.map((handler) =>
     generateHandlerCode(
       handler,

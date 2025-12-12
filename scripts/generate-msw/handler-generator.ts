@@ -150,7 +150,9 @@ export function generateHandlerCode(
           "    Object.assign(item, body);",
           "  },",
           "});",
-          "return updated ? HttpResponse.json(updated) : new HttpResponse(null, { status: 404 });",
+          "return updated ? HttpResponse.json(updated as " +
+            typeName +
+            ") : new HttpResponse(null, { status: 404 });",
         ].filter(Boolean);
         handlerBody = lines.join("\n");
       } else if (handler.requestSchema === handler.responseSchema) {

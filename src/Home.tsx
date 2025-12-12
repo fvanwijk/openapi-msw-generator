@@ -1,4 +1,9 @@
-import { useGetPostsSuspense } from "./generated/placeholderApi";
+import {
+  getGetPostsIdQueryKey,
+  getGetPostsQueryKey,
+  useDeletePostsId,
+  useGetPostsSuspense,
+} from "./generated/placeholderApi";
 import {
   Table,
   TableHead,
@@ -8,9 +13,24 @@ import {
   TableCell,
 } from "./components/Table";
 import { Link } from "react-router-dom";
+import { Button } from "./components/Button";
+import { useQueryClient } from "@tanstack/react-query";
 
 export const Home = () => {
+  const queryClient = useQueryClient();
   const { data } = useGetPostsSuspense();
+  const {
+    mutate: deletePost,
+    isPending: isDeleting,
+    variables: deleteVariables,
+  } = useDeletePostsId({
+    mutation: {
+      onSuccess() {
+        queryClient.invalidateQueries({ queryKey: getGetPostsQueryKey() });
+        queryClient.invalidateQueries({ queryKey: getGetPostsIdQueryKey() });
+      },
+    },
+  });
 
   return (
     <div className="p-6">
@@ -23,6 +43,7 @@ export const Home = () => {
             <TableHeader>Title</TableHeader>
             <TableHeader>Body</TableHeader>
             <TableHeader>User ID</TableHeader>
+            <TableHeader> </TableHeader>
           </tr>
         </TableHead>
         <TableBody>
@@ -43,6 +64,14 @@ export const Home = () => {
                 </TableCell>
                 <TableCell className="text-gray-600">{post.body}</TableCell>
                 <TableCell className="text-gray-600">{post.userId}</TableCell>
+                <TableCell className="text-gray-600">
+                  <Button
+                    disabled={isDeleting && deleteVariables?.id === post.id}
+                    onClick={() => deletePost({ id: post.id! })}
+                  >
+                    Delete
+                  </Button>
+                </TableCell>
               </TableRow>
             ))
           )}

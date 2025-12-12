@@ -44,22 +44,25 @@ export const PostCategory = {
 
 export interface Post {
   /** ID of the post */
-  id?: string;
+  id: string;
   /** Title of the post */
-  title?: string;
+  title: string;
   /** Body of the post */
-  body?: string;
+  body: string;
   /** ID of the user who created the post */
-  userId?: string;
-  /** Most important comment */
-  highlightedComment?: Comment;
+  userId: number;
+  /**
+   * Most important comment
+   * @nullable
+   */
+  highlightedComment: Comment;
   /** Comments on the post */
-  comments?: Comment[];
+  comments: Comment[];
   /** Whether the post is public */
-  isPublic?: boolean;
+  isPublic: boolean;
   /** Category of the post */
-  category?: PostCategory;
-  tags?: Tag[];
+  category: PostCategory;
+  tags: Tag[];
 }
 
 export interface Comment {

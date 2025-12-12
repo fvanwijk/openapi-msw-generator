@@ -166,6 +166,17 @@
     "schemas": {
       "post": {
         "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "userId",
+          "highlightedComment",
+          "comments",
+          "isPublic",
+          "category",
+          "tags"
+        ],
         "properties": {
           "id": {
             "type": "string",
@@ -180,10 +191,11 @@
             "description": "Body of the post"
           },
           "userId": {
-            "type": "string",
+            "type": "number",
             "description": "ID of the user who created the post"
           },
           "highlightedComment": {
+            "nullable": true,
             "$ref": "#/components/schemas/comment",
             "description": "Most important comment"
           },
@@ -199,7 +211,6 @@
             "description": "Whether the post is public"
           },
           "category": {
-            "type": "string",
             "description": "Category of the post",
             "enum": ["tech", "lifestyle", "education", "entertainment"]
           },

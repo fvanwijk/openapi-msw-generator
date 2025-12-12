@@ -2,14 +2,14 @@ import { Collection } from "@msw/data";
 import { http, HttpResponse } from "msw";
 import type { Post } from "../generated/placeholderApi.ts";
 import { defaultPost, mapToQueryCondition } from "./config/post";
-import { getPostsIdResponse } from "../generated/placeholderApi.zod.ts";
+import { postSchema } from "./schemas";
 
 export const createPost = (overrides: Partial<Post> = {}, i?: number): Post => ({
   ...defaultPost(i),
   ...overrides,
 });
 
-export const postCollection = new Collection({ schema: getPostsIdResponse });
+export const postCollection = new Collection({ schema: postSchema });
 postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }, i));
 
 export const getPostsHandler = http.get<never, never, Post[]>("*/posts", async () => {
@@ -34,7 +34,7 @@ export const putPostsIdHandler = http.put<{ id: string }, Post, Post>("*/posts/:
       Object.assign(item, body);
     },
   });
-  return updated ? HttpResponse.json(updated) : new HttpResponse(null, { status: 404 });
+  return updated ? HttpResponse.json(updated as Post) : new HttpResponse(null, { status: 404 });
 });
 
 export const deletePostsIdHandler = http.delete<{ id: string }>("*/posts/:id", async ({ params }) => {

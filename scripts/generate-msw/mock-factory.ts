@@ -5,7 +5,11 @@ function extractSchemaNameFromRef(ref: string): string | null {
   return match ? match[1] : null;
 }
 
-function getDefaultValue(propSchema: any): string {
+function getDefaultValue(
+  propSchema: any,
+  propName?: string,
+  allSchemas?: Record<string, any>
+): string {
   // Handle inline enum - use first non-null value
   if (propSchema.enum && Array.isArray(propSchema.enum)) {
     const firstValue = propSchema.enum.find((val: any) => val !== null);
@@ -17,26 +21,58 @@ function getDefaultValue(propSchema: any): string {
   // Handle $ref (object reference) - call the factory function
   if (propSchema.$ref) {
     const refSchemaName = extractSchemaNameFromRef(propSchema.$ref);
-    if (refSchemaName) {
+    if (refSchemaName && allSchemas && allSchemas[refSchemaName]) {
+      const refSchema = allSchemas[refSchemaName];
+      // If it's an enum schema, return the first enum value directly
+      if (refSchema.enum && Array.isArray(refSchema.enum)) {
+        const firstValue = refSchema.enum.find((val: any) => val !== null);
+        return typeof firstValue === "string"
+          ? `"${firstValue}"`
+          : String(firstValue);
+      }
+      // Otherwise, call the default factory function
       const typeName = toPascalCase(refSchemaName);
       return `default${typeName}(i)`;
     }
   }
 
-  // Handle array with $ref items - call factory function
+  // Handle array with $ref items - check if it's an enum or object schema
   if (propSchema.type === "array" && propSchema.items?.$ref) {
     const refSchemaName = extractSchemaNameFromRef(propSchema.items.$ref);
-    if (refSchemaName) {
+    if (refSchemaName && allSchemas && allSchemas[refSchemaName]) {
+      const refSchema = allSchemas[refSchemaName];
+      // If it's an enum schema, return array with first enum value
+      if (refSchema.enum && Array.isArray(refSchema.enum)) {
+        const firstValue = refSchema.enum.find((val: any) => val !== null);
+        const enumValue =
+          typeof firstValue === "string"
+            ? `"${firstValue}"`
+            : String(firstValue);
+        return `[${enumValue}]`;
+      }
+      // Otherwise, call the default factory function
       const typeName = toPascalCase(refSchemaName);
       return `[default${typeName}(i)]`;
     }
     return "[]";
   }
 
+  // Handle array with enum items - use first enum value
+  if (
+    propSchema.type === "array" &&
+    propSchema.items?.enum &&
+    Array.isArray(propSchema.items.enum)
+  ) {
+    const firstValue = propSchema.items.enum.find((val: any) => val !== null);
+    const enumValue =
+      typeof firstValue === "string" ? `"${firstValue}"` : String(firstValue);
+    return `[${enumValue}]`;
+  }
+
   // Handle primitive types
   switch (propSchema.type) {
     case "string":
-      return '""';
+      return propName ? `"${propName}"` : '""';
     case "number":
     case "integer":
       return "0";
@@ -62,7 +98,8 @@ export function generateMockFactory(schemaName: string): string {
 
 export function generateDefaultsFactory(
   schemaName: string,
-  schema: any
+  schema: any,
+  allSchemas?: Record<string, any>
 ): string {
   const typeName = toPascalCase(schemaName);
 
@@ -79,7 +116,7 @@ export const default${typeName} = (i?: number): ${typeName} => ${enumValue};`;
 
   const propertyLines = Object.entries(properties)
     .map(([propName, propSchema]: [string, any]) => {
-      const defaultValue = getDefaultValue(propSchema);
+      const defaultValue = getDefaultValue(propSchema, propName, allSchemas);
       return `  ${propName}: ${defaultValue},`;
     })
     .join("\n");
@@ -103,7 +140,9 @@ export function generateDefaultsFile(
 
   // No need for topological sort with functions - they can reference each other
   const defaultExports = Object.entries(schemas)
-    .map(([schemaName, schema]) => generateDefaultsFactory(schemaName, schema))
+    .map(([schemaName, schema]) =>
+      generateDefaultsFactory(schemaName, schema, schemas)
+    )
     .join("\n\n");
 
   return `${importStatement}\n\n${defaultExports}\n`;
@@ -127,9 +166,12 @@ export function generateDefaultFile(
 
     if (schema.$ref) {
       const refName = extractSchemaNameFromRef(schema.$ref);
-      if (refName) {
-        const refTypeName = toPascalCase(refName);
-        referencedDefaults.add(`default${refTypeName}`);
+      if (refName && allSchemas[refName]) {
+        // Only add if it's an object schema, not an enum
+        if (!allSchemas[refName].enum) {
+          const refTypeName = toPascalCase(refName);
+          referencedDefaults.add(`default${refTypeName}`);
+        }
       }
     }
 
@@ -164,7 +206,11 @@ export function generateDefaultFile(
     }
   }
 
-  const defaultFactory = generateDefaultsFactory(schemaName, schema);
+  const defaultFactory = generateDefaultsFactory(
+    schemaName,
+    schema,
+    allSchemas
+  );
 
   // Generate mapToQueryCondition function for type conversion
   const mapFunction = generateMapToQueryCondition(typeName, schema, pathParams);

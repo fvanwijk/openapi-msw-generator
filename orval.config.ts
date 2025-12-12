@@ -29,25 +29,4 @@ export default defineConfig({
       target: "./src/generated/placeholderApi.ts",
     },
   },
-  zod: {
-    input: "./openapi.json",
-    output: {
-      indexFiles: false,
-      mode: "single",
-      client: "zod",
-      prettier: true,
-      target: "./src/generated/placeholderApi.zod.ts",
-      override: {
-        zod: {
-          generate: {
-            param: false,
-            body: false,
-            response: true,
-            query: false,
-            header: false,
-          },
-        },
-      },
-    },
-  },
 });

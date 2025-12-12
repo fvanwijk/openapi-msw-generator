@@ -9,6 +9,7 @@ import {
   generateMainHandlerFile,
 } from "./generate-msw/code-generator.js";
 import { generateDefaultFile } from "./generate-msw/mock-factory.js";
+import { generateSchemasFile } from "./generate-msw/schema-generator.js";
 import { loadConfig } from "./generate-msw/config-loader.js";
 import { toCamelCase } from "./generate-msw/string-utils.js";
 
@@ -53,6 +54,12 @@ async function main() {
     schemaPathParams.set(schemaName, pathParamNames);
   }
 
+  // Generate schemas file
+  const schemasContent = generateSchemasFile(schemas);
+  const schemasPath = path.join(mocksDir, "schemas.ts");
+  fs.writeFileSync(schemasPath, schemasContent);
+  console.log(`Generated ${path.relative(cwd, schemasPath)}`);
+
   // Generate individual default files in config directory
   const configDir = path.join(mocksDir, "config");
   if (!fs.existsSync(configDir)) {
@@ -60,6 +67,9 @@ async function main() {
   }
 
   for (const [schemaName, schema] of Object.entries(schemas)) {
+    // Skip enum schemas - they don't need config files
+    if (schema.enum) continue;
+
     const identifierName = toCamelCase(schemaName);
     const configFileName = `${identifierName}.ts`;
     const configFilePath = path.join(configDir, configFileName);
@@ -102,7 +112,7 @@ async function main() {
       schemas,
       config.tsTypesPath,
       usePerHandlerDelay,
-      config.zodSchemasPath
+      true // Enable collections with generated schemas
     );
     const fileNameWithExt = `${fileName}.ts`;
     const schemaPath = path.join(mocksDir, fileNameWithExt);

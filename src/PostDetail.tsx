@@ -9,31 +9,54 @@ import { postSchema, type PostFormData } from "./schemas/postSchema";
 import { Input } from "./components/Input";
 import { Textarea } from "./components/Textarea";
 import { Button } from "./components/Button";
+import { useEffect } from "react";
 
 export const PostDetail = () => {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { data: post } = useGetPostsIdSuspense(id!);
-
   const { mutateAsync: updatePost } = usePutPostsId();
 
   const {
     register,
     handleSubmit,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
+    reset,
   } = useForm<PostFormData>({
     resolver: zodResolver(postSchema),
-    defaultValues: {
-      title: post.title || "",
-      body: post.body || "",
-      id: post.id,
-      userId: post.userId === undefined ? undefined : +post.userId,
-    },
   });
+
+  // Reset for values when there is new data
+  useEffect(() => {
+    if (post && !isDirty) {
+      reset({
+        title: post.title || "",
+        body: post.body || "",
+        id: post.id,
+        userId: post.userId === undefined ? undefined : +post.userId,
+        highlightedComment: post.highlightedComment.body,
+      });
+    }
+  }, [post, reset, isDirty]);
 
   const onSubmit = (data: PostFormData) =>
     updatePost(
-      { id: id!, data },
+      {
+        id: id!,
+        data: {
+          ...data,
+          id: id!,
+          userId: data.userId ?? 123,
+          highlightedComment: {
+            ...post.highlightedComment,
+            body: data.highlightedComment,
+          },
+          comments: [],
+          isPublic: true,
+          category: "tech",
+          tags: ["archived"],
+        },
+      },
       {
         onSuccess: () => {
           navigate("/");
@@ -56,6 +79,12 @@ export const PostDetail = () => {
           label="Body"
           {...register("body")}
           error={errors.body?.message}
+        />
+
+        <Textarea
+          label="Highlighted comment"
+          {...register("highlightedComment")}
+          error={errors.highlightedComment?.message}
         />
 
         <div className="flex gap-3">
