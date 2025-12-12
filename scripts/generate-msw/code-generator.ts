@@ -38,7 +38,9 @@ export function generateCombinedFile(
 
   importLines.push(`import { http, HttpResponse${delayImport} } from "msw";`);
   importLines.push(`import type { ${typeName} } from "${typesImportPath}";`);
-  importLines.push(`import { default${typeName} } from "./defaults";`);
+  importLines.push(
+    `import { default${typeName}, mapToQueryCondition } from "./config/${identifierName}";`
+  );
 
   if (zodSchemasPath && zodSchemaName) {
     importLines.push(`import { ${zodSchemaName} } from "${zodSchemasPath}";`);
@@ -56,12 +58,12 @@ export function generateCombinedFile(
     if (hasId) {
       const idValue =
         idType === "number" || idType === "integer" ? "i + 1" : "String(i + 1)";
-      idOverride = `{ id: ${idValue} }`;
+      idOverride = `{ id: ${idValue} }, i`;
+    } else {
+      idOverride = "{}, i";
     }
 
-    const createCall = idOverride
-      ? `create${typeName}(${idOverride})`
-      : `create${typeName}()`;
+    const createCall = `create${typeName}(${idOverride})`;
     collectionInit = `export const ${identifierName}Collection = new Collection({ schema: ${zodSchemaName} });\n${identifierName}Collection.createMany(5, (i) => ${createCall});`;
   }
 

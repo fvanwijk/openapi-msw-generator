@@ -2,19 +2,15 @@
 
 import fs from "fs";
 import path from "path";
-import { fileURLToPath } from "url";
 import type { OpenAPISpec } from "./generate-msw/types.js";
 import { parseOpenAPI } from "./generate-msw/parser.js";
 import {
   generateCombinedFile,
   generateMainHandlerFile,
 } from "./generate-msw/code-generator.js";
-import { generateDefaultsFile } from "./generate-msw/mock-factory.js";
+import { generateDefaultFile } from "./generate-msw/mock-factory.js";
 import { loadConfig } from "./generate-msw/config-loader.js";
 import { toCamelCase } from "./generate-msw/string-utils.js";
-
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
 
 async function main() {
   const cwd = process.cwd();
@@ -43,12 +39,44 @@ async function main() {
   const schemaNameMap = new Map<string, string>(); // Map of fileName -> identifierName
   const usePerHandlerDelay = config.globalDelay === false;
 
-  // Generate defaults file if it doesn't exist (won't overwrite manual edits)
-  const defaultsPath = path.join(mocksDir, "defaults.ts");
-  if (!fs.existsSync(defaultsPath)) {
-    const defaultsContent = generateDefaultsFile(schemas, config.tsTypesPath);
-    fs.writeFileSync(defaultsPath, defaultsContent);
-    console.log(`Generated ${path.relative(cwd, defaultsPath)}`);
+  // Collect path parameters for each schema
+  const schemaPathParams = new Map<string, Set<string>>();
+  for (const [schemaName, schemaHandlers] of handlers.entries()) {
+    if (schemaName === "default" || !schemas[schemaName]) continue;
+
+    const pathParamNames = new Set<string>();
+    for (const handler of schemaHandlers) {
+      if (handler.pathParams) {
+        handler.pathParams.forEach((param) => pathParamNames.add(param.name));
+      }
+    }
+    schemaPathParams.set(schemaName, pathParamNames);
+  }
+
+  // Generate individual default files in config directory
+  const configDir = path.join(mocksDir, "config");
+  if (!fs.existsSync(configDir)) {
+    fs.mkdirSync(configDir, { recursive: true });
+  }
+
+  for (const [schemaName, schema] of Object.entries(schemas)) {
+    const identifierName = toCamelCase(schemaName);
+    const configFileName = `${identifierName}.ts`;
+    const configFilePath = path.join(configDir, configFileName);
+
+    // Generate file if it doesn't exist (won't overwrite manual edits)
+    if (!fs.existsSync(configFilePath)) {
+      const pathParams = schemaPathParams.get(schemaName) || new Set<string>();
+      const defaultContent = generateDefaultFile(
+        schemaName,
+        schema,
+        schemas,
+        config.tsTypesPath,
+        pathParams
+      );
+      fs.writeFileSync(configFilePath, defaultContent);
+      console.log(`Generated ${path.relative(cwd, configFilePath)}`);
+    }
   }
 
   for (const [schemaName, schemaHandlers] of handlers.entries()) {

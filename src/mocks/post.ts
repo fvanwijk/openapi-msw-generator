@@ -1,16 +1,16 @@
 import { Collection } from "@msw/data";
 import { http, HttpResponse } from "msw";
 import type { Post } from "../generated/placeholderApi.ts";
-import { defaultPost } from "./defaults";
+import { defaultPost, mapToQueryCondition } from "./config/post";
 import { getPostsIdResponse } from "../generated/placeholderApi.zod.ts";
 
-export const createPost = (overrides: Partial<Post> = {}): Post => ({
-  ...defaultPost(),
+export const createPost = (overrides: Partial<Post> = {}, i?: number): Post => ({
+  ...defaultPost(i),
   ...overrides,
 });
 
 export const postCollection = new Collection({ schema: getPostsIdResponse });
-postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }));
+postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }, i));
 
 export const getPostsHandler = http.get<never, never, Post[]>("*/posts", async () => {
   return HttpResponse.json(postCollection.all());
@@ -23,13 +23,13 @@ export const postPostsHandler = http.post<never, Post, Post>("*/posts", async ({
 });
 
 export const getPostsIdHandler = http.get<{ id: string }, never, Post>("*/posts/:id", async ({ params }) => {
-  const item = await postCollection.findFirst(q => q.where(params));
+  const item = await postCollection.findFirst(q => q.where(mapToQueryCondition(params)));
   return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
 });
 
 export const putPostsIdHandler = http.put<{ id: string }, Post, Post>("*/posts/:id", async ({ params, request }) => {
   const body = await request.json();
-  const updated = await postCollection.update(q => q.where(params), {
+  const updated = await postCollection.update(q => q.where(mapToQueryCondition(params)), {
     data(item) {
       Object.assign(item, body);
     },
@@ -38,7 +38,7 @@ export const putPostsIdHandler = http.put<{ id: string }, Post, Post>("*/posts/:
 });
 
 export const deletePostsIdHandler = http.delete<{ id: string }>("*/posts/:id", async ({ params }) => {
-  await postCollection.delete(q => q.where(params));
+  await postCollection.delete(q => q.where(mapToQueryCondition(params)));
   return new HttpResponse(null, { status: 204 });
 });
 

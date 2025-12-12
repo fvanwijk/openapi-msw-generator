@@ -55,7 +55,7 @@ export function generateHandlerCode(
       // DELETE with collection
       const lines = [
         delayLine && "await delay();",
-        `await ${collectionName}.delete(q => q.where(params));`,
+        `await ${collectionName}.delete(q => q.where(mapToQueryCondition(params)));`,
         `return new HttpResponse(null, { status: ${statusCode} });`,
       ].filter(Boolean);
       handlerBody = lines.join("\n");
@@ -98,7 +98,7 @@ export function generateHandlerCode(
       if (useCollection && collectionName) {
         const lines = [
           delayLine && "await delay();",
-          `const item = await ${collectionName}.findFirst(q => q.where(params));`,
+          `const item = await ${collectionName}.findFirst(q => q.where(mapToQueryCondition(params)));`,
           "return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });",
         ].filter(Boolean);
         handlerBody = lines.join("\n");
@@ -145,7 +145,7 @@ export function generateHandlerCode(
         const lines = [
           "const body = await request.json();",
           delayLine && "await delay();",
-          `const updated = await ${collectionName}.update(q => q.where(params), {`,
+          `const updated = await ${collectionName}.update(q => q.where(mapToQueryCondition(params)), {`,
           "  data(item) {",
           "    Object.assign(item, body);",
           "  },",
@@ -174,7 +174,7 @@ export function generateHandlerCode(
       if (useCollection && collectionName && hasParams) {
         const lines = [
           delayLine && "await delay();",
-          `await ${collectionName}.delete(q => q.where(params));`,
+          `await ${collectionName}.delete(q => q.where(mapToQueryCondition(params)));`,
           "return new HttpResponse(null, { status: 204 });",
         ].filter(Boolean);
         handlerBody = lines.join("\n");

@@ -1,4 +1,4 @@
-import { useGetPostsSuspense } from "./generated/jSONPlaceholder";
+import { useGetPostsSuspense } from "./generated/placeholderApi";
 import {
   Table,
   TableHead,
@@ -22,12 +22,13 @@ export const Home = () => {
             <TableHeader>ID</TableHeader>
             <TableHeader>Title</TableHeader>
             <TableHeader>Body</TableHeader>
+            <TableHeader>User ID</TableHeader>
           </tr>
         </TableHead>
         <TableBody>
           {data.length === 0 ? (
             <TableRow>
-              <TableCell colSpan={3} className="text-center text-gray-500">
+              <TableCell colSpan={4} className="text-center text-gray-500">
                 No posts found.
               </TableCell>
             </TableRow>
@@ -41,6 +42,7 @@ export const Home = () => {
                   <Link to={`/posts/${post.id}`}>{post.title}</Link>
                 </TableCell>
                 <TableCell className="text-gray-600">{post.body}</TableCell>
+                <TableCell className="text-gray-600">{post.userId}</TableCell>
               </TableRow>
             ))
           )}

@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import {
   useGetPostsIdSuspense,
   usePutPostsId,
-} from "./generated/jSONPlaceholder";
+} from "./generated/placeholderApi";
 import { postSchema, type PostFormData } from "./schemas/postSchema";
 import { Input } from "./components/Input";
 import { Textarea } from "./components/Textarea";
@@ -27,7 +27,7 @@ export const PostDetail = () => {
       title: post.title || "",
       body: post.body || "",
       id: post.id,
-      userId: post.userId,
+      userId: post.userId === undefined ? undefined : +post.userId,
     },
   });
 
