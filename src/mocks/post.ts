@@ -11,7 +11,7 @@ export const createPost = (overrides: Partial<Post> = {}, i?: number): Post => (
 });
 
 export const postCollection = new Collection({ schema: postSchema });
-postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }, i));
+await postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }, i));
 
 export const getPostsHandler = http.get<never, never, Post[]>('*/posts', async () => {
   return HttpResponse.json(postCollection.all());

@@ -60,7 +60,7 @@ export function generateCombinedFile(
     }
 
     const createCall = `create${typeName}(${idOverride})`;
-    collectionInit = `export const ${identifierName}Collection = new Collection({ schema: ${schemaVarName} });\n${identifierName}Collection.createMany(5, (i) => ${createCall});`;
+    collectionInit = `export const ${identifierName}Collection = new Collection({ schema: ${schemaVarName} });\nawait ${identifierName}Collection.createMany(5, (i) => ${createCall});`;
   }
 
   // Generate mock factories
