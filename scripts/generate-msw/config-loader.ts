@@ -8,7 +8,7 @@ export interface GenerateMswConfig {
   globalDelay?: boolean | number;
   zodSchemasPath?: string;
   postHooks?: string[];
-  clear?: boolean;
+  clean?: boolean;
   force?: boolean;
 }
 

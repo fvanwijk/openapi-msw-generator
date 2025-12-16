@@ -11,14 +11,9 @@ export function generateSchemasFile(
   const objectSchemas = schemaEntries.filter(([_, schema]) => !schema.enum);
 
   // Collect all type names that need to be imported (only object types)
-  const typeNames = objectSchemas.map(([schemaName]) =>
-    toPascalCase(schemaName)
-  );
-
-  const typeImports =
-    typeNames.length > 0
-      ? `import type { ${typeNames.join(", ")} } from "${tsTypesPath}";`
-      : "";
+  const typeNames = objectSchemas
+    .map(([schemaName]) => toPascalCase(schemaName))
+    .sort();
 
   const schemaExports = objectSchemas
     .map(([schemaName]) => {
@@ -32,20 +27,20 @@ export function generateSchemasFile(
  * Generated Standard Schema V1 definitions for @msw/data collections
  * These schemas define the structure and validation of mock data entities
  */
-${typeImports}
+import type { ${typeNames.join(", ")} } from "${tsTypesPath}";
 
 export function createSchema<T>() {
   return {
     "~standard": {
-      version: 1,
-      vendor: "msw-generator",
+      types: {} as { input: T; output: T },
       validate: (value: unknown) => {
         if (typeof value !== "object" || value === null) {
           return { issues: [{ message: "Expected an object" }] };
         }
         return { value: value as T };
       },
-      types: {} as { input: T; output: T },
+      vendor: "msw-generator",
+      version: 1,
     },
   } as const;
 }

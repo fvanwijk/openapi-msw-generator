@@ -2,6 +2,7 @@ import type {
   Handler,
   OpenAPIOperation,
   OpenAPIParameter,
+  OpenAPISchema,
   OpenAPISpec,
 } from "./types.js";
 
@@ -99,19 +100,24 @@ export function parseOpenAPI(spec: OpenAPISpec): {
       }));
 
     for (const [method, operation] of Object.entries(pathItem)) {
-      if (["get", "post", "put", "patch", "delete"].includes(method)) {
-        const tags = operation.tags || ["default"];
+      if (
+        ["get", "post", "put", "patch", "delete"].includes(method) &&
+        operation &&
+        typeof operation === "object"
+      ) {
+        const typedOperation = operation as OpenAPIOperation;
+        const tags = typedOperation.tags || ["default"];
         const tag = tags[0];
-        const operationId = operation.operationId;
+        const operationId = typedOperation.operationId;
         const {
           schema: responseSchema,
           isArray,
           statusCode,
-        } = getResponseSchema(operation);
-        const requestSchema = getRequestSchema(operation);
+        } = getResponseSchema(typedOperation);
+        const requestSchema = getRequestSchema(typedOperation);
 
         // Combine path-level and operation-level parameters
-        const operationParams = operation.parameters || [];
+        const operationParams = typedOperation.parameters || [];
         const combinedParams = [
           ...pathParams,
           ...operationParams

@@ -9,7 +9,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "generate:api": "orval --config orval.config.ts",
-    "generate:msw": "tsx scripts/generate-msw.ts"
+    "generate:msw": "tsx scripts/generate-msw/index.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",
@@ -33,6 +33,8 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.1",
     "ajv": "8.17.1",
+    "command-line-args": "6.0.1",
+    "command-line-usage": "7.0.3",
     "eslint": "^9.39.1",
     "eslint-config-prettier": "10.1.8",
     "eslint-plugin-import": "2.32.0",

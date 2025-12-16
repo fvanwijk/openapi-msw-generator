@@ -4,20 +4,127 @@ import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
 
+import commandLineArgs from "command-line-args";
+import commandLineUsage from "command-line-usage";
+
 import {
   generateCombinedFile,
   generateMainHandlerFile,
-} from "./generate-msw/code-generator.js";
-import { loadConfig } from "./generate-msw/config-loader.js";
-import { generateDefaultFile } from "./generate-msw/mock-factory.js";
-import { parseOpenAPI } from "./generate-msw/parser.js";
-import { generateSchemasFile } from "./generate-msw/schema-generator.js";
-import { toCamelCase } from "./generate-msw/string-utils.js";
-import type { OpenAPISpec } from "./generate-msw/types.js";
+} from "./code-generator.js";
+import { loadConfig } from "./config-loader.js";
+import { generateDefaultFile } from "./mock-factory.js";
+import { parseOpenAPI } from "./parser.js";
+import { generateSchemasFile } from "./schema-generator.js";
+import { toCamelCase } from "./string-utils.js";
+import type { OpenAPISpec } from "./types.js";
+
+const optionDefinitions = [
+  {
+    alias: "h",
+    description: "Display this usage guide",
+    name: "help",
+    type: Boolean,
+  },
+  {
+    description: "Path to the OpenAPI specification file",
+    name: "openApiPath",
+    type: String,
+  },
+  {
+    description: "Path to the generated TypeScript types",
+    name: "tsTypesPath",
+    type: String,
+  },
+  {
+    description:
+      "Global delay for all handlers (true, false, or number in ms). Default: true",
+    name: "globalDelay",
+    type: String,
+  },
+  {
+    description:
+      "Clean all generated files before regenerating (preserves browser.ts)",
+    name: "clean",
+    type: Boolean,
+  },
+  {
+    alias: "f",
+    description: "Force regeneration of config files even if they exist",
+    name: "force",
+    type: Boolean,
+  },
+  {
+    description:
+      "Command to run after generation (can be specified multiple times)",
+    multiple: true,
+    name: "postHook",
+    type: String,
+  },
+];
+
+const sections = [
+  {
+    content:
+      "Generates MSW request handlers and mock data from an OpenAPI specification.",
+    header: "MSW Handler Generator",
+  },
+  {
+    header: "Options",
+    optionList: optionDefinitions,
+  },
+  {
+    content: [
+      {
+        desc: "1. Generate with config file",
+        example: "$ npm run generate:msw",
+      },
+      {
+        desc: "2. Override config with CLI arguments",
+        example: "$ npm run generate:msw -- --openApiPath=./api.json --force",
+      },
+      {
+        desc: "3. Clean and regenerate everything",
+        example: "$ npm run generate:msw -- --clean --force",
+      },
+      {
+        desc: "4. Add custom post hooks",
+        example:
+          '$ npm run generate:msw -- --postHook="prettier --write src/mocks/**"',
+      },
+    ],
+    header: "Examples",
+  },
+];
 
 async function main() {
+  const options = commandLineArgs(optionDefinitions);
+
+  if (options.help) {
+    const usage = commandLineUsage(sections);
+    console.log(usage);
+    process.exit(0);
+  }
+
   const cwd = process.cwd();
-  const config = await loadConfig(cwd);
+  const fileConfig = await loadConfig(cwd);
+
+  // Merge file config with CLI arguments (CLI takes precedence)
+  const config = {
+    ...fileConfig,
+    ...(options.openApiPath && { openApiPath: options.openApiPath }),
+    ...(options.tsTypesPath && { tsTypesPath: options.tsTypesPath }),
+    ...(options.globalDelay !== undefined && {
+      globalDelay:
+        options.globalDelay === "true"
+          ? true
+          : options.globalDelay === "false"
+          ? false
+          : Number(options.globalDelay),
+    }),
+    ...(options.clean !== undefined && { clean: options.clean }),
+    ...(options.force !== undefined && { force: options.force }),
+    ...(options.postHook && { postHooks: options.postHook }),
+  };
 
   const openApiPath = path.isAbsolute(config.openApiPath)
     ? config.openApiPath
@@ -38,9 +145,9 @@ async function main() {
     fs.mkdirSync(mocksDir, { recursive: true });
   }
 
-  // Clear generated files if clear flag is set
-  if (config.clear) {
-    console.log("🗑️  Clearing generated mock files...");
+  // Clean generated files if clean flag is set
+  if (config.clean) {
+    console.log("🗑️  Cleaning generated mock files...");
     const entries = fs.readdirSync(mocksDir, { withFileTypes: true });
     for (const entry of entries) {
       const fullPath = path.join(mocksDir, entry.name);

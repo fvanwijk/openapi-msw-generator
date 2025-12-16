@@ -26,7 +26,8 @@ export function generateCombinedFile(
     importLines.push(`import { Collection } from "@msw/data";`);
   }
 
-  importLines.push(`import { http, HttpResponse${delayImport} } from "msw";`);
+  importLines.push(`import { HttpResponse, http${delayImport} } from "msw";`);
+  importLines.push(``);
   importLines.push(`import type { ${typeName} } from "${typesImportPath}";`);
   importLines.push(
     `import { default${typeName}, mapToQueryCondition } from "./config/${identifierName}";`
@@ -87,7 +88,9 @@ export function generateMainHandlerFile(
   schemaNameMap: Map<string, string>, // Map of fileName -> identifierName
   globalDelay: boolean | number = true
 ): string {
-  const imports = Array.from(schemaNameMap.entries())
+  const identifierNames = Array.from(schemaNameMap.values());
+  
+  const localImports = Array.from(schemaNameMap.entries())
     .map(
       ([fileName, identifierName]) =>
         `import { ${identifierName}Handlers } from "./${fileName}";`
@@ -96,25 +99,27 @@ export function generateMainHandlerFile(
 
   let delayHandler = "";
   let handlersList = "";
-  const identifierNames = Array.from(schemaNameMap.values());
+  let allImports = "";
 
   if (globalDelay !== false) {
     const delayValue = globalDelay === true ? "" : `${globalDelay}`;
-    delayHandler = `import { delay, http } from "msw";
-
-export const delayHandler = http.all("*", async () => {
-  await delay(${delayValue});
-});`;
+    
+    // External imports first, then empty line, then local imports
+    allImports = `import { delay, http } from "msw";\n\n${localImports}`;
+    
+    delayHandler = `\nexport const delayHandler = http.all("*", async () => {\n  await delay(${delayValue});\n});`;
+    
     handlersList = `\nexport const handlers = [\n  delayHandler,\n  ${identifierNames
       .map((name) => `...${name}Handlers`)
       .join(",\n  ")},\n];\n`;
   } else {
+    allImports = localImports;
     handlersList = `\nexport const handlers = [\n  ${identifierNames
       .map((name) => `...${name}Handlers`)
       .join(",\n  ")},\n];\n`;
   }
 
   return globalDelay !== false
-    ? `${imports}\n${delayHandler}\n${handlersList}`
-    : `${imports}\n${handlersList}`;
+    ? `${allImports}${delayHandler}\n${handlersList}`
+    : `${allImports}\n${handlersList}`;
 }

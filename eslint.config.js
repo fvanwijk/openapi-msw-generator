@@ -66,5 +66,10 @@ export default [
       "react-hooks/exhaustive-deps": "off",
       "sort-imports": ["error", { ignoreDeclarationSort: true }],
     },
+    settings: {
+      react: {
+        version: "detect",
+      },
+    },
   },
 ];
