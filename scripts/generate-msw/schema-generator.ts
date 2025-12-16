@@ -1,6 +1,9 @@
 import { toPascalCase, toCamelCase } from "./string-utils.js";
 
-export function generateSchemasFile(schemas: Record<string, any>): string {
+export function generateSchemasFile(
+  schemas: Record<string, any>,
+  tsTypesPath: string
+): string {
   const schemaEntries = Object.entries(schemas);
 
   // Filter out enum schemas - they don't need schema objects
@@ -13,9 +16,7 @@ export function generateSchemasFile(schemas: Record<string, any>): string {
 
   const typeImports =
     typeNames.length > 0
-      ? `import type { ${typeNames.join(
-          ", "
-        )} } from "../generated/placeholderApi";`
+      ? `import type { ${typeNames.join(", ")} } from "${tsTypesPath}";`
       : "";
 
   const schemaExports = objectSchemas

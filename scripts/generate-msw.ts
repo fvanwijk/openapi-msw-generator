@@ -2,6 +2,7 @@
 
 import fs from "fs";
 import path from "path";
+import { execSync } from "child_process";
 import type { OpenAPISpec } from "./generate-msw/types.js";
 import { parseOpenAPI } from "./generate-msw/parser.js";
 import {
@@ -55,7 +56,7 @@ async function main() {
   }
 
   // Generate schemas file
-  const schemasContent = generateSchemasFile(schemas);
+  const schemasContent = generateSchemasFile(schemas, config.tsTypesPath);
   const schemasPath = path.join(mocksDir, "schemas.ts");
   fs.writeFileSync(schemasPath, schemasContent);
   console.log(`Generated ${path.relative(cwd, schemasPath)}`);
@@ -130,6 +131,19 @@ async function main() {
   console.log(`Generated ${path.relative(cwd, handlersPath)}`);
 
   console.log("\n✅ MSW handlers and mocks generated successfully!");
+
+  // Run post hooks if configured
+  if (config.postHooks && config.postHooks.length > 0) {
+    console.log("\n📦 Running post hooks...");
+    for (const hook of config.postHooks) {
+      console.log(`Running: ${hook}`);
+      try {
+        execSync(hook, { cwd, stdio: "inherit" });
+      } catch (_error) {
+        console.error(`Warning: Post hook failed: ${hook}`);
+      }
+    }
+  }
 }
 
 main().catch((error) => {

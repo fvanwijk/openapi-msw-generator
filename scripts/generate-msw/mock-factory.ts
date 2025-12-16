@@ -247,7 +247,7 @@ function generateMapToQueryCondition(
   // If no path params, return params as-is
   if (mappings.length === 0) {
     return `export function mapToQueryCondition(params: Record<string, string>): Condition<${typeName}> {
-  return params as any;
+  return params as Condition<${typeName}>;
 }`;
   }
 

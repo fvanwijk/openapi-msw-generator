@@ -7,11 +7,11 @@ export const defaultComment = (i?: number): Comment => ({
   postId: "postId",
   name: "name",
   email: "email",
-  body: "comment body",
+  body: "body",
 });
 
 export function mapToQueryCondition(
-  params: Record<string, string>
+  params: Record<string, string>,
 ): Condition<Comment> {
-  return params as any;
+  return params as Condition<Comment>;
 }

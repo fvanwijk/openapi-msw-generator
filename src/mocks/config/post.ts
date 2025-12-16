@@ -2,7 +2,6 @@ import type { Condition } from "@msw/data";
 import type { Post } from "../../generated/placeholderApi.ts";
 import { defaultComment } from "./comment";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export const defaultPost = (i?: number): Post => ({
   id: "id",
   title: "title",
@@ -15,7 +14,9 @@ export const defaultPost = (i?: number): Post => ({
   tags: ["draft"],
 });
 
-export function mapToQueryCondition(params: Record<string, string>): Condition<Post> {
+export function mapToQueryCondition(
+  params: Record<string, string>,
+): Condition<Post> {
   return {
     id: params.id,
   };
