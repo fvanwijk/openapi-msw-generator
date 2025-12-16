@@ -1,5 +1,3 @@
-import type { Condition } from '@msw/data';
-
 import type { Comment } from '../../generated/placeholderApi.ts';
 
 export const defaultComment = (
@@ -12,7 +10,3 @@ export const defaultComment = (
   name: 'name',
   postId: 'postId',
 });
-
-export function mapToQueryCondition(params: Record<string, string>): Condition<Comment> {
-  return params as Condition<Comment>;
-}

@@ -22,7 +22,7 @@ export function generateHandlerCode(
   const httpMethod = getHttpMethod(handler.method);
   // Convert OpenAPI path params {id} to MSW format :id
   const mswPath = handler.path.replace(/\{([^}]+)\}/g, ':$1');
-  const fullUrl = `*${mswPath}`;
+  const fullUrl = `${baseUrl}${mswPath}`;
   const hasParams = handler.pathParams && handler.pathParams.length > 0;
   const collectionName = schemaName ? `${schemaName}Collection` : null;
 

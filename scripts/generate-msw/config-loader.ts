@@ -1,10 +1,11 @@
-import fs from "fs";
-import path from "path";
-import { pathToFileURL } from "url";
+import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
 
 export interface GenerateMswConfig {
   openApiPath: string;
   tsTypesPath: string;
+  baseUrl?: string;
   globalDelay?: boolean | number;
   zodSchemasPath?: string;
   postHooks?: string[];
@@ -13,17 +14,15 @@ export interface GenerateMswConfig {
 }
 
 export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
-  const configPath = path.join(cwd, "generate-msw.config.ts");
+  const configPath = path.join(cwd, 'generate-msw.config.ts');
 
   if (!fs.existsSync(configPath)) {
-    console.error(
-      "Error: generate-msw.config.ts not found in current directory"
-    );
-    console.error("Please create a generate-msw.config.ts file with:");
-    console.error("export default {");
-    console.error("  openApiPath: string,");
-    console.error("  tsTypesPath: string");
-    console.error("}");
+    console.error('Error: generate-msw.config.ts not found in current directory');
+    console.error('Please create a generate-msw.config.ts file with:');
+    console.error('export default {');
+    console.error('  openApiPath: string,');
+    console.error('  tsTypesPath: string');
+    console.error('}');
     process.exit(1);
   }
 
@@ -33,7 +32,7 @@ export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
     const config = configModule.default as GenerateMswConfig;
 
     if (!config.openApiPath || !config.tsTypesPath) {
-      console.error("Error: Invalid config file");
+      console.error('Error: Invalid config file');
       console.error("Config must contain 'openApiPath' and 'tsTypesPath'");
       process.exit(1);
     }
@@ -45,7 +44,7 @@ export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
 
     return config;
   } catch (error) {
-    console.error("Error loading config file:", error);
+    console.error('Error loading config file:', error);
     process.exit(1);
   }
 }

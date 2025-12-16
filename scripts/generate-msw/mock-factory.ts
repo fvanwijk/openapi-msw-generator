@@ -130,6 +130,7 @@ export function generateDefaultFile(
   allSchemas: Record<string, OpenAPISchema>,
   tsTypesPath: string,
   pathParams: Set<string> = new Set(),
+  needsMapToQuery: boolean = false,
 ): string {
   const typeName = toPascalCase(schemaName);
 
@@ -182,10 +183,15 @@ export function generateDefaultFile(
 
   const defaultFactory = generateDefaultsFactory(schemaName, schema, allSchemas);
 
-  // Generate mapToQueryCondition function for type conversion
-  const mapFunction = generateMapToQueryCondition(typeName, schema, pathParams);
+  // Generate mapToQueryCondition function for type conversion only if needed
+  const parts = [importLines.join('\n'), defaultFactory];
 
-  return `${importLines.join('\n')}\n\n${defaultFactory}\n\n${mapFunction}\n`;
+  if (needsMapToQuery) {
+    const mapFunction = generateMapToQueryCondition(typeName, schema, pathParams);
+    parts.push(mapFunction);
+  }
+
+  return parts.join('\n\n') + '\n';
 }
 
 function generateMapToQueryCondition(
