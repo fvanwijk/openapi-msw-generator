@@ -94,7 +94,8 @@ async function main() {
     const configFilePath = path.join(configDir, configFileName);
 
     // Generate file if it doesn't exist (won't overwrite manual edits)
-    if (!fs.existsSync(configFilePath)) {
+    // Or if force flag is set, always regenerate
+    if (!fs.existsSync(configFilePath) || config.force) {
       const pathParams = schemaPathParams.get(schemaName) || new Set<string>();
       const defaultContent = generateDefaultFile(
         schemaName,

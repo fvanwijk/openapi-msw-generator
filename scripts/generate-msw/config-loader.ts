@@ -9,6 +9,7 @@ export interface GenerateMswConfig {
   zodSchemasPath?: string;
   postHooks?: string[];
   clear?: boolean;
+  force?: boolean;
 }
 
 export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {
