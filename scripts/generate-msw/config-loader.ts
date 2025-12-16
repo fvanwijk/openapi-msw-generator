@@ -8,6 +8,7 @@ export interface GenerateMswConfig {
   globalDelay?: boolean | number;
   zodSchemasPath?: string;
   postHooks?: string[];
+  clear?: boolean;
 }
 
 export async function loadConfig(cwd: string): Promise<GenerateMswConfig> {

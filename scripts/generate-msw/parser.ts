@@ -1,11 +1,16 @@
-import type { OpenAPISpec, Handler } from "./types.js";
+import type {
+  Handler,
+  OpenAPIOperation,
+  OpenAPIParameter,
+  OpenAPISpec,
+} from "./types.js";
 
 function extractSchemaFromRef(ref: string): string | null {
   const match = ref.match(/#\/components\/schemas\/(.+)$/);
   return match ? match[1] : null;
 }
 
-function getResponseSchema(operation: any): {
+function getResponseSchema(operation: OpenAPIOperation): {
   schema: string | null;
   isArray: boolean;
   statusCode: string;
@@ -14,19 +19,19 @@ function getResponseSchema(operation: any): {
   const statusCodes = Object.keys(responses).sort();
 
   if (statusCodes.length === 0) {
-    return { schema: null, isArray: false, statusCode: "200" };
+    return { isArray: false, schema: null, statusCode: "200" };
   }
 
   const firstStatus = statusCodes[0];
   const response = responses[firstStatus];
 
   if (!response) {
-    return { schema: null, isArray: false, statusCode: firstStatus };
+    return { isArray: false, schema: null, statusCode: firstStatus };
   }
 
   const content = response.content?.["application/json"];
   if (!content?.schema) {
-    return { schema: null, isArray: false, statusCode: firstStatus };
+    return { isArray: false, schema: null, statusCode: firstStatus };
   }
 
   const schema = content.schema;
@@ -34,8 +39,8 @@ function getResponseSchema(operation: any): {
   // Check if it's an array
   if (schema.type === "array" && schema.items?.$ref) {
     return {
-      schema: extractSchemaFromRef(schema.items.$ref),
       isArray: true,
+      schema: extractSchemaFromRef(schema.items.$ref),
       statusCode: firstStatus,
     };
   }
@@ -43,16 +48,16 @@ function getResponseSchema(operation: any): {
   // Check if it's a direct schema reference
   if (schema.$ref) {
     return {
-      schema: extractSchemaFromRef(schema.$ref),
       isArray: false,
+      schema: extractSchemaFromRef(schema.$ref),
       statusCode: firstStatus,
     };
   }
 
-  return { schema: null, isArray: false, statusCode: firstStatus };
+  return { isArray: false, schema: null, statusCode: firstStatus };
 }
 
-function getRequestSchema(operation: any): string | null {
+function getRequestSchema(operation: OpenAPIOperation): string | null {
   const requestBody = operation.requestBody;
   if (!requestBody) {
     return null;
@@ -75,19 +80,17 @@ function getRequestSchema(operation: any): string | null {
 
 export function parseOpenAPI(spec: OpenAPISpec): {
   handlers: Map<string, Handler[]>;
-  schemas: Record<string, any>;
+  schemas: Record<string, OpenAPISchema>;
 } {
   const handlersBySchema = new Map<string, Handler[]>();
   const schemas = spec.components?.schemas || {};
-
-  const baseUrl = spec.servers?.[0]?.url || "";
 
   for (const [path, pathItem] of Object.entries(spec.paths)) {
     // Extract path-level parameters
     const pathLevelParams = pathItem.parameters || [];
     const pathParams: Array<{ name: string; type: string }> = pathLevelParams
-      .filter((param: any) => param.in === "path")
-      .map((param: any) => ({
+      .filter((param: OpenAPIParameter) => param.in === "path")
+      .map((param: OpenAPIParameter) => ({
         name: param.name,
         type:
           param.schema?.type === "number" || param.schema?.type === "integer"
@@ -112,8 +115,8 @@ export function parseOpenAPI(spec: OpenAPISpec): {
         const combinedParams = [
           ...pathParams,
           ...operationParams
-            .filter((param: any) => param.in === "path")
-            .map((param: any) => ({
+            .filter((param: OpenAPIParameter) => param.in === "path")
+            .map((param: OpenAPIParameter) => ({
               name: param.name,
               type:
                 param.schema?.type === "number" ||
@@ -124,16 +127,16 @@ export function parseOpenAPI(spec: OpenAPISpec): {
         ];
 
         const handler: Handler = {
-          name: generateHandlerName(method, path, operationId),
-          method,
-          path,
-          operationId,
-          tag,
-          responseSchema: responseSchema || undefined,
-          requestSchema: requestSchema || undefined,
           isArray,
+          method,
+          name: generateHandlerName(method, path, operationId),
+          operationId,
+          path,
           pathParams: combinedParams.length > 0 ? combinedParams : undefined,
+          requestSchema: requestSchema || undefined,
+          responseSchema: responseSchema || undefined,
           statusCode,
+          tag,
         };
 
         // Group by schema name, falling back to tag if no response schema

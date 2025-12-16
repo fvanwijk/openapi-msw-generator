@@ -1,4 +1,5 @@
-import { toPascalCase, toCamelCase } from "./string-utils.js";
+import { toCamelCase, toPascalCase } from "./string-utils.js";
+import type { OpenAPISchema } from "./types.js";
 
 function extractSchemaNameFromRef(ref: string): string | null {
   const match = ref.match(/#\/components\/schemas\/(.+)$/);
@@ -6,13 +7,13 @@ function extractSchemaNameFromRef(ref: string): string | null {
 }
 
 function getDefaultValue(
-  propSchema: any,
+  propSchema: OpenAPISchema,
   propName?: string,
-  allSchemas?: Record<string, any>
+  allSchemas?: Record<string, OpenAPISchema>
 ): string {
   // Handle inline enum - use first non-null value
   if (propSchema.enum && Array.isArray(propSchema.enum)) {
-    const firstValue = propSchema.enum.find((val: any) => val !== null);
+    const firstValue = propSchema.enum.find((val: unknown) => val !== null);
     return typeof firstValue === "string"
       ? `"${firstValue}"`
       : String(firstValue);
@@ -25,7 +26,7 @@ function getDefaultValue(
       const refSchema = allSchemas[refSchemaName];
       // If it's an enum schema, return the first enum value directly
       if (refSchema.enum && Array.isArray(refSchema.enum)) {
-        const firstValue = refSchema.enum.find((val: any) => val !== null);
+        const firstValue = refSchema.enum.find((val: unknown) => val !== null);
         return typeof firstValue === "string"
           ? `"${firstValue}"`
           : String(firstValue);
@@ -43,7 +44,7 @@ function getDefaultValue(
       const refSchema = allSchemas[refSchemaName];
       // If it's an enum schema, return array with first enum value
       if (refSchema.enum && Array.isArray(refSchema.enum)) {
-        const firstValue = refSchema.enum.find((val: any) => val !== null);
+        const firstValue = refSchema.enum.find((val: unknown) => val !== null);
         const enumValue =
           typeof firstValue === "string"
             ? `"${firstValue}"`
@@ -63,7 +64,9 @@ function getDefaultValue(
     propSchema.items?.enum &&
     Array.isArray(propSchema.items.enum)
   ) {
-    const firstValue = propSchema.items.enum.find((val: any) => val !== null);
+    const firstValue = propSchema.items.enum.find(
+      (val: unknown) => val !== null
+    );
     const enumValue =
       typeof firstValue === "string" ? `"${firstValue}"` : String(firstValue);
     return `[${enumValue}]`;
@@ -98,14 +101,14 @@ export function generateMockFactory(schemaName: string): string {
 
 export function generateDefaultsFactory(
   schemaName: string,
-  schema: any,
-  allSchemas?: Record<string, any>
+  schema: OpenAPISchema,
+  allSchemas?: Record<string, OpenAPISchema>
 ): string {
   const typeName = toPascalCase(schemaName);
 
   // Handle enum types - return the first non-null enum value
   if (schema.enum && Array.isArray(schema.enum)) {
-    const firstValue = schema.enum.find((val: any) => val !== null);
+    const firstValue = schema.enum.find((val: unknown) => val !== null);
     const enumValue =
       typeof firstValue === "string" ? `"${firstValue}"` : String(firstValue);
     return `// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -115,7 +118,7 @@ export const default${typeName} = (i?: number): ${typeName} => ${enumValue};`;
   const properties = schema.properties || {};
 
   const propertyLines = Object.entries(properties)
-    .map(([propName, propSchema]: [string, any]) => {
+    .map(([propName, propSchema]: [string, OpenAPISchema]) => {
       const defaultValue = getDefaultValue(propSchema, propName, allSchemas);
       return `  ${propName}: ${defaultValue},`;
     })
@@ -128,7 +131,7 @@ ${propertyLines}
 }
 
 export function generateDefaultsFile(
-  schemas: Record<string, any>,
+  schemas: Record<string, OpenAPISchema>,
   tsTypesPath: string
 ): string {
   const typeNames = Object.keys(schemas).map((schemaName) =>
@@ -150,8 +153,8 @@ export function generateDefaultsFile(
 
 export function generateDefaultFile(
   schemaName: string,
-  schema: any,
-  allSchemas: Record<string, any>,
+  schema: OpenAPISchema,
+  allSchemas: Record<string, OpenAPISchema>,
   tsTypesPath: string,
   pathParams: Set<string> = new Set()
 ): string {
@@ -161,7 +164,7 @@ export function generateDefaultFile(
   const referencedDefaults = new Set<string>();
 
   // Recursively find all $ref dependencies for default function imports
-  function findRefs(schema: any) {
+  function findRefs(schema: OpenAPISchema) {
     if (!schema) return;
 
     if (schema.$ref) {
@@ -176,7 +179,9 @@ export function generateDefaultFile(
     }
 
     if (schema.properties) {
-      Object.values(schema.properties).forEach((prop: any) => findRefs(prop));
+      Object.values(schema.properties).forEach((prop: OpenAPISchema) =>
+        findRefs(prop)
+      );
     }
 
     if (schema.items) {
@@ -220,7 +225,7 @@ export function generateDefaultFile(
 
 function generateMapToQueryCondition(
   typeName: string,
-  schema: any,
+  schema: OpenAPISchema,
   pathParams: Set<string>
 ): string {
   const properties = schema.properties || {};

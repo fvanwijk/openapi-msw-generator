@@ -1,15 +1,16 @@
-import { useParams, useNavigate } from "react-router-dom";
-import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { useNavigate, useParams } from "react-router-dom";
+
+import { Button } from "./components/Button";
+import { Input } from "./components/Input";
+import { Textarea } from "./components/Textarea";
 import {
   useGetPostsIdSuspense,
   usePutPostsId,
 } from "./generated/placeholderApi";
-import { postSchema, type PostFormData } from "./schemas/postSchema";
-import { Input } from "./components/Input";
-import { Textarea } from "./components/Textarea";
-import { Button } from "./components/Button";
-import { useEffect } from "react";
+import { type PostFormData, postSchema } from "./schemas/postSchema";
 
 export const PostDetail = () => {
   const { id } = useParams<{ id: string }>();
@@ -30,11 +31,11 @@ export const PostDetail = () => {
   useEffect(() => {
     if (post && !isDirty) {
       reset({
-        title: post.title || "",
         body: post.body || "",
-        id: post.id,
-        userId: post.userId === undefined ? undefined : +post.userId,
         highlightedComment: post.highlightedComment.body,
+        id: post.id,
+        title: post.title || "",
+        userId: post.userId === undefined ? undefined : +post.userId,
       });
     }
   }, [post, reset, isDirty]);
@@ -42,20 +43,20 @@ export const PostDetail = () => {
   const onSubmit = (data: PostFormData) =>
     updatePost(
       {
-        id: id!,
         data: {
           ...data,
-          id: id!,
-          userId: data.userId ?? 123,
+          category: "tech",
+          comments: [],
           highlightedComment: {
             ...post.highlightedComment,
             body: data.highlightedComment,
           },
-          comments: [],
+          id: id!,
           isPublic: true,
-          category: "tech",
           tags: ["archived"],
+          userId: data.userId ?? 123,
         },
+        id: id!,
       },
       {
         onSuccess: () => {

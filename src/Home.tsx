@@ -1,20 +1,21 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
+
+import { Button } from "./components/Button";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "./components/Table";
 import {
   getGetPostsIdQueryKey,
   getGetPostsQueryKey,
   useDeletePostsId,
   useGetPostsSuspense,
 } from "./generated/placeholderApi";
-import {
-  Table,
-  TableHead,
-  TableBody,
-  TableRow,
-  TableHeader,
-  TableCell,
-} from "./components/Table";
-import { Link } from "react-router-dom";
-import { Button } from "./components/Button";
-import { useQueryClient } from "@tanstack/react-query";
 
 export const Home = () => {
   const queryClient = useQueryClient();

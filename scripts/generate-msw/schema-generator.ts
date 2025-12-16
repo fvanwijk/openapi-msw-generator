@@ -1,7 +1,8 @@
-import { toPascalCase, toCamelCase } from "./string-utils.js";
+import { toCamelCase, toPascalCase } from "./string-utils.js";
+import type { OpenAPISchema } from "./types.js";
 
 export function generateSchemasFile(
-  schemas: Record<string, any>,
+  schemas: Record<string, OpenAPISchema>,
   tsTypesPath: string
 ): string {
   const schemaEntries = Object.entries(schemas);

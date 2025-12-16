@@ -1,13 +1,13 @@
-import type { Handler } from "./types.js";
 import { toPascalCase } from "./string-utils.js";
+import type { Handler } from "./types.js";
 
 function getHttpMethod(method: string): string {
   const methodMap: Record<string, string> = {
+    delete: "delete",
     get: "get",
+    patch: "patch",
     post: "post",
     put: "put",
-    delete: "delete",
-    patch: "patch",
   };
   return methodMap[method.toLowerCase()] || "get";
 }

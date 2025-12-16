@@ -1,14 +1,14 @@
-import type { Handler } from "./types.js";
-import { toPascalCase, toCamelCase } from "./string-utils.js";
-import { generateMockFactory } from "./mock-factory.js";
 import { generateHandlerCode } from "./handler-generator.js";
+import { generateMockFactory } from "./mock-factory.js";
+import { toCamelCase, toPascalCase } from "./string-utils.js";
+import type { Handler, OpenAPISchema } from "./types.js";
 
 export function generateCombinedFile(
   schemaName: string,
   handlers: Handler[],
   baseUrl: string,
-  schema: any,
-  allSchemas: Record<string, any>,
+  schema: OpenAPISchema,
+  allSchemas: Record<string, OpenAPISchema>,
   typesImportPath: string,
   usePerHandlerDelay: boolean = false,
   useCollections: boolean = true

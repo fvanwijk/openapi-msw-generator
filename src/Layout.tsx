@@ -1,6 +1,7 @@
-import { Outlet } from "react-router-dom";
-import { Menu } from "./Menu";
 import { Suspense } from "react";
+import { Outlet } from "react-router-dom";
+
+import { Menu } from "./Menu";
 
 export const Layout = () => {
   return (

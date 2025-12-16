@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 
+import { execSync } from "child_process";
 import fs from "fs";
 import path from "path";
-import { execSync } from "child_process";
-import type { OpenAPISpec } from "./generate-msw/types.js";
-import { parseOpenAPI } from "./generate-msw/parser.js";
+
 import {
   generateCombinedFile,
   generateMainHandlerFile,
 } from "./generate-msw/code-generator.js";
-import { generateDefaultFile } from "./generate-msw/mock-factory.js";
-import { generateSchemasFile } from "./generate-msw/schema-generator.js";
 import { loadConfig } from "./generate-msw/config-loader.js";
+import { generateDefaultFile } from "./generate-msw/mock-factory.js";
+import { parseOpenAPI } from "./generate-msw/parser.js";
+import { generateSchemasFile } from "./generate-msw/schema-generator.js";
 import { toCamelCase } from "./generate-msw/string-utils.js";
+import type { OpenAPISpec } from "./generate-msw/types.js";
 
 async function main() {
   const cwd = process.cwd();
@@ -35,6 +36,23 @@ async function main() {
 
   if (!fs.existsSync(mocksDir)) {
     fs.mkdirSync(mocksDir, { recursive: true });
+  }
+
+  // Clear generated files if clear flag is set
+  if (config.clear) {
+    console.log("🗑️  Clearing generated mock files...");
+    const entries = fs.readdirSync(mocksDir, { withFileTypes: true });
+    for (const entry of entries) {
+      const fullPath = path.join(mocksDir, entry.name);
+      // Never delete browser.ts
+      if (entry.name === "browser.ts") continue;
+
+      if (entry.isDirectory()) {
+        fs.rmSync(fullPath, { force: true, recursive: true });
+      } else {
+        fs.unlinkSync(fullPath);
+      }
+    }
   }
 
   // Generate combined files (handlers + mocks) grouped by schema
@@ -139,7 +157,7 @@ async function main() {
       console.log(`Running: ${hook}`);
       try {
         execSync(hook, { cwd, stdio: "inherit" });
-      } catch (_error) {
+      } catch {
         console.error(`Warning: Post hook failed: ${hook}`);
       }
     }

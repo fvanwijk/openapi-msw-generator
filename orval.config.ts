@@ -7,6 +7,8 @@ export default defineConfig({
       baseUrl: {
         getBaseUrlFromSpecification: true,
       },
+      client: "react-query",
+      httpClient: "fetch",
       indexFiles: false,
       mode: "single",
       override: {
@@ -23,8 +25,6 @@ export default defineConfig({
           useSuspenseQuery: true,
         },
       },
-      client: "react-query",
-      httpClient: "fetch",
       prettier: true,
       target: "./src/generated/placeholderApi.ts",
     },

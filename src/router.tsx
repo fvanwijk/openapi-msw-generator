@@ -1,38 +1,39 @@
 import { createBrowserRouter } from "react-router-dom";
-import { Layout } from "./Layout";
+
 import { Home } from "./Home";
+import { Layout } from "./Layout";
 import { PostDetail } from "./PostDetail";
 import { Users } from "./Users";
 
 export const router = createBrowserRouter([
   {
-    path: "/",
-    element: <Layout />,
     children: [
       {
-        errorElement: (
-          <div className="p-3">Oops! An error occurred while loading.</div>
-        ),
         children: [
           {
-            index: true,
             element: <Home />,
             errorElement: (
               <div className="p-3">
                 Oops! An error occurred while loading posts.
               </div>
             ),
+            index: true,
           },
           {
-            path: "posts/:id",
             element: <PostDetail />,
+            path: "posts/:id",
           },
           {
-            path: "users",
             element: <Users />,
+            path: "users",
           },
         ],
+        errorElement: (
+          <div className="p-3">Oops! An error occurred while loading.</div>
+        ),
       },
     ],
+    element: <Layout />,
+    path: "/",
   },
 ]);
