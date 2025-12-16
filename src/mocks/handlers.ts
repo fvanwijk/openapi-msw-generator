@@ -1,7 +1,7 @@
-import { delay, http } from "msw";
+import { delay, http } from 'msw';
 
-import { postHandlers } from "./post";
-export const delayHandler = http.all("*", async () => {
+import { postHandlers } from './post';
+export const delayHandler = http.all('*', async () => {
   await delay();
 });
 

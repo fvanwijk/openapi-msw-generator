@@ -1,9 +1,9 @@
-import { toCamelCase, toPascalCase } from "./string-utils.js";
-import type { OpenAPISchema } from "./types.js";
+import { toCamelCase, toPascalCase } from './string-utils.js';
+import type { OpenAPISchema } from './types.js';
 
 export function generateSchemasFile(
   schemas: Record<string, OpenAPISchema>,
-  tsTypesPath: string
+  tsTypesPath: string,
 ): string {
   const schemaEntries = Object.entries(schemas);
 
@@ -11,9 +11,7 @@ export function generateSchemasFile(
   const objectSchemas = schemaEntries.filter(([_, schema]) => !schema.enum);
 
   // Collect all type names that need to be imported (only object types)
-  const typeNames = objectSchemas
-    .map(([schemaName]) => toPascalCase(schemaName))
-    .sort();
+  const typeNames = objectSchemas.map(([schemaName]) => toPascalCase(schemaName)).toSorted();
 
   const schemaExports = objectSchemas
     .map(([schemaName]) => {
@@ -21,13 +19,13 @@ export function generateSchemasFile(
       const pascalName = toPascalCase(schemaName);
       return `export const ${camelName}Schema = createSchema<${pascalName}>();`;
     })
-    .join("\n");
+    .join('\n');
 
   return `/**
  * Generated Standard Schema V1 definitions for @msw/data collections
  * These schemas define the structure and validation of mock data entities
  */
-import type { ${typeNames.join(", ")} } from "${tsTypesPath}";
+import type { ${typeNames.join(', ')} } from "${tsTypesPath}";
 
 export function createSchema<T>() {
   return {

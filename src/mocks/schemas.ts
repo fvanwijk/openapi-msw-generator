@@ -2,19 +2,19 @@
  * Generated Standard Schema V1 definitions for @msw/data collections
  * These schemas define the structure and validation of mock data entities
  */
-import type { Comment, Post } from "../generated/placeholderApi.ts";
+import type { Comment, Post } from '../generated/placeholderApi.ts';
 
 export function createSchema<T>() {
   return {
-    "~standard": {
+    '~standard': {
       types: {} as { input: T; output: T },
       validate: (value: unknown) => {
-        if (typeof value !== "object" || value === null) {
-          return { issues: [{ message: "Expected an object" }] };
+        if (typeof value !== 'object' || value === null) {
+          return { issues: [{ message: 'Expected an object' }] };
         }
         return { value: value as T };
       },
-      vendor: "msw-generator",
+      vendor: 'msw-generator',
       version: 1,
     },
   } as const;

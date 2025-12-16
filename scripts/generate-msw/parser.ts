@@ -4,7 +4,7 @@ import type {
   OpenAPIParameter,
   OpenAPISchema,
   OpenAPISpec,
-} from "./types.js";
+} from './types.js';
 
 function extractSchemaFromRef(ref: string): string | null {
   const match = ref.match(/#\/components\/schemas\/(.+)$/);
@@ -17,10 +17,10 @@ function getResponseSchema(operation: OpenAPIOperation): {
   statusCode: string;
 } {
   const responses = operation.responses || {};
-  const statusCodes = Object.keys(responses).sort();
+  const statusCodes = Object.keys(responses).toSorted();
 
   if (statusCodes.length === 0) {
-    return { isArray: false, schema: null, statusCode: "200" };
+    return { isArray: false, schema: null, statusCode: '200' };
   }
 
   const firstStatus = statusCodes[0];
@@ -30,7 +30,7 @@ function getResponseSchema(operation: OpenAPIOperation): {
     return { isArray: false, schema: null, statusCode: firstStatus };
   }
 
-  const content = response.content?.["application/json"];
+  const content = response.content?.['application/json'];
   if (!content?.schema) {
     return { isArray: false, schema: null, statusCode: firstStatus };
   }
@@ -38,7 +38,7 @@ function getResponseSchema(operation: OpenAPIOperation): {
   const schema = content.schema;
 
   // Check if it's an array
-  if (schema.type === "array" && schema.items?.$ref) {
+  if (schema.type === 'array' && schema.items?.$ref) {
     return {
       isArray: true,
       schema: extractSchemaFromRef(schema.items.$ref),
@@ -64,7 +64,7 @@ function getRequestSchema(operation: OpenAPIOperation): string | null {
     return null;
   }
 
-  const content = requestBody.content?.["application/json"];
+  const content = requestBody.content?.['application/json'];
   if (!content?.schema) {
     return null;
   }
@@ -90,30 +90,24 @@ export function parseOpenAPI(spec: OpenAPISpec): {
     // Extract path-level parameters
     const pathLevelParams = pathItem.parameters || [];
     const pathParams: Array<{ name: string; type: string }> = pathLevelParams
-      .filter((param: OpenAPIParameter) => param.in === "path")
+      .filter((param: OpenAPIParameter) => param.in === 'path')
       .map((param: OpenAPIParameter) => ({
         name: param.name,
         type:
-          param.schema?.type === "number" || param.schema?.type === "integer"
-            ? "number"
-            : "string",
+          param.schema?.type === 'number' || param.schema?.type === 'integer' ? 'number' : 'string',
       }));
 
     for (const [method, operation] of Object.entries(pathItem)) {
       if (
-        ["get", "post", "put", "patch", "delete"].includes(method) &&
+        ['get', 'post', 'put', 'patch', 'delete'].includes(method) &&
         operation &&
-        typeof operation === "object"
+        typeof operation === 'object'
       ) {
         const typedOperation = operation as OpenAPIOperation;
-        const tags = typedOperation.tags || ["default"];
+        const tags = typedOperation.tags || ['default'];
         const tag = tags[0];
         const operationId = typedOperation.operationId;
-        const {
-          schema: responseSchema,
-          isArray,
-          statusCode,
-        } = getResponseSchema(typedOperation);
+        const { schema: responseSchema, isArray, statusCode } = getResponseSchema(typedOperation);
         const requestSchema = getRequestSchema(typedOperation);
 
         // Combine path-level and operation-level parameters
@@ -121,14 +115,13 @@ export function parseOpenAPI(spec: OpenAPISpec): {
         const combinedParams = [
           ...pathParams,
           ...operationParams
-            .filter((param: OpenAPIParameter) => param.in === "path")
+            .filter((param: OpenAPIParameter) => param.in === 'path')
             .map((param: OpenAPIParameter) => ({
               name: param.name,
               type:
-                param.schema?.type === "number" ||
-                param.schema?.type === "integer"
-                  ? "number"
-                  : "string",
+                param.schema?.type === 'number' || param.schema?.type === 'integer'
+                  ? 'number'
+                  : 'string',
             })),
         ];
 
@@ -158,21 +151,17 @@ export function parseOpenAPI(spec: OpenAPISpec): {
   return { handlers: handlersBySchema, schemas };
 }
 
-function generateHandlerName(
-  method: string,
-  path: string,
-  operationId?: string
-): string {
+function generateHandlerName(method: string, path: string, operationId?: string): string {
   if (operationId) {
-    return toCamelCase(operationId) + "Handler";
+    return toCamelCase(operationId) + 'Handler';
   }
 
   // Generate from path
   const cleanPath = path
-    .replace(/\{[^}]+\}/g, "id")
-    .replace(/^\//, "")
-    .replace(/\//g, "-");
-  return toCamelCase(`${method}-${cleanPath}`) + "Handler";
+    .replace(/\{[^}]+\}/g, 'id')
+    .replace(/^\//, '')
+    .replace(/\//g, '-');
+  return toCamelCase(`${method}-${cleanPath}`) + 'Handler';
 }
 
 function toCamelCase(str: string): string {
