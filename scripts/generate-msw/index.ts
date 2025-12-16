@@ -4,101 +4,20 @@ import { execSync } from 'child_process';
 import fs from 'fs';
 import path from 'path';
 
-import commandLineArgs from 'command-line-args';
-import commandLineUsage from 'command-line-usage';
-
-import { generateCombinedFile, generateMainHandlerFile } from './code-generator.js';
+import { parseCliArgs, showHelp } from './cli.js';
+import { generateMainHandlerFile, generatePathGroupFile } from './code-generator.js';
 import { loadConfig } from './config-loader.js';
-import { generateDefaultFile } from './mock-factory.js';
+import { generateDefaultFile, generateSharedFile } from './mock-factory.js';
 import { parseOpenAPI } from './parser.js';
 import { generateSchemasFile } from './schema-generator.js';
 import { toCamelCase } from './string-utils.js';
-import type { OpenAPISpec } from './types.js';
-
-const optionDefinitions = [
-  {
-    alias: 'h',
-    description: 'Display this usage guide',
-    name: 'help',
-    type: Boolean,
-  },
-  {
-    description: 'Path to the OpenAPI specification file',
-    name: 'openApiPath',
-    type: String,
-  },
-  {
-    description: 'Path to the generated TypeScript types',
-    name: 'tsTypesPath',
-    type: String,
-  },
-  {
-    description: 'Base URL prefix for handler paths. Default: * (matches any origin)',
-    name: 'baseUrl',
-    type: String,
-  },
-  {
-    description: 'Global delay for all handlers (true, false, or number in ms). Default: true',
-    name: 'globalDelay',
-    type: String,
-  },
-  {
-    description: 'Clean all generated files before regenerating (preserves browser.ts)',
-    name: 'clean',
-    type: Boolean,
-  },
-  {
-    alias: 'f',
-    description: 'Force regeneration of config files even if they exist',
-    name: 'force',
-    type: Boolean,
-  },
-  {
-    description: 'Command to run after generation (can be specified multiple times)',
-    multiple: true,
-    name: 'postHook',
-    type: String,
-  },
-];
-
-const sections = [
-  {
-    content: 'Generates MSW request handlers and mock data from an OpenAPI specification.',
-    header: 'MSW Handler Generator',
-  },
-  {
-    header: 'Options',
-    optionList: optionDefinitions,
-  },
-  {
-    content: [
-      {
-        desc: '1. Generate with config file',
-        example: '$ npm run generate:msw',
-      },
-      {
-        desc: '2. Override config with CLI arguments',
-        example: '$ npm run generate:msw -- --openApiPath=./api.json --force',
-      },
-      {
-        desc: '3. Clean and regenerate everything',
-        example: '$ npm run generate:msw -- --clean --force',
-      },
-      {
-        desc: '4. Add custom post hooks',
-        example: '$ npm run generate:msw -- --postHook="prettier --write src/mocks/**"',
-      },
-    ],
-    header: 'Examples',
-  },
-];
+import type { OpenAPISchema, OpenAPISpec } from './types.js';
 
 async function main() {
-  const options = commandLineArgs(optionDefinitions);
+  const options = parseCliArgs();
 
   if (options.help) {
-    const usage = commandLineUsage(sections);
-    console.log(usage);
+    showHelp();
     process.exit(0);
   }
 
@@ -138,44 +57,68 @@ async function main() {
   const baseUrl = config.baseUrl !== undefined ? config.baseUrl : '*';
 
   const mocksDir = path.join(cwd, 'src', 'mocks');
+  const generatedDir = path.join(mocksDir, 'generated');
 
   if (!fs.existsSync(mocksDir)) {
     fs.mkdirSync(mocksDir, { recursive: true });
   }
 
+  if (!fs.existsSync(generatedDir)) {
+    fs.mkdirSync(generatedDir, { recursive: true });
+  }
+
   // Clean generated files if clean flag is set
   if (config.clean) {
     console.log('🗑️  Cleaning generated mock files...');
-    const entries = fs.readdirSync(mocksDir, { withFileTypes: true });
-    for (const entry of entries) {
-      const fullPath = path.join(mocksDir, entry.name);
-      // Never delete browser.ts
-      if (entry.name === 'browser.ts') continue;
+    // Clean the generated directory completely
+    if (fs.existsSync(generatedDir)) {
+      fs.rmSync(generatedDir, { force: true, recursive: true });
+      fs.mkdirSync(generatedDir, { recursive: true });
+    }
 
-      if (entry.isDirectory()) {
-        fs.rmSync(fullPath, { force: true, recursive: true });
-      } else {
-        fs.unlinkSync(fullPath);
+    // Clean config directory only when both clean AND force are set
+    if (config.force) {
+      const configDir = path.join(mocksDir, 'config');
+      if (fs.existsSync(configDir)) {
+        fs.rmSync(configDir, { force: true, recursive: true });
+        fs.mkdirSync(configDir, { recursive: true });
       }
     }
   }
 
-  // Generate combined files (handlers + mocks) grouped by schema
-  const schemaNameMap = new Map<string, string>(); // Map of fileName -> identifierName
+  // Generate combined files (handlers + mocks) grouped by path
+  const pathNameMap = new Map<string, string>(); // Map of fileName -> identifierName
   const usePerHandlerDelay = config.globalDelay === false;
 
-  // Collect path parameters for each schema
+  // Collect all schemas (request and response) used by each path group
+  const pathSchemas = new Map<string, Set<string>>();
   const schemaPathParams = new Map<string, Set<string>>();
-  for (const [schemaName, schemaHandlers] of handlers.entries()) {
-    if (schemaName === 'default' || !schemas[schemaName]) continue;
 
+  for (const [pathKey, pathHandlers] of handlers.entries()) {
+    const schemasInPath = new Set<string>();
     const pathParamNames = new Set<string>();
-    for (const handler of schemaHandlers) {
+
+    for (const handler of pathHandlers) {
+      if (handler.responseSchema) {
+        schemasInPath.add(handler.responseSchema);
+      }
+      if (handler.requestSchema) {
+        schemasInPath.add(handler.requestSchema);
+      }
       if (handler.pathParams) {
         handler.pathParams.forEach((param) => pathParamNames.add(param.name));
       }
     }
-    schemaPathParams.set(schemaName, pathParamNames);
+
+    pathSchemas.set(pathKey, schemasInPath);
+
+    // Store path params for each schema in this path
+    for (const schemaName of schemasInPath) {
+      if (!schemaPathParams.has(schemaName)) {
+        schemaPathParams.set(schemaName, new Set());
+      }
+      pathParamNames.forEach((param) => schemaPathParams.get(schemaName)!.add(param));
+    }
   }
 
   // Find all schemas that are actually used in handlers (response schemas and their dependencies)
@@ -210,19 +153,22 @@ async function main() {
   }
 
   // Collect all response schemas and their dependencies
-  for (const schemaHandlers of handlers.values()) {
-    for (const handler of schemaHandlers) {
+  // Also collect request schemas when used for collections (POST-only paths)
+  for (const [_pathKey, pathHandlers] of handlers.entries()) {
+    const hasResponseSchema = pathHandlers.some((h) => h.responseSchema);
+    const postHandler = pathHandlers.find((h) => h.method === 'post');
+
+    for (const handler of pathHandlers) {
       if (handler.responseSchema) {
         collectDependencies(handler.responseSchema);
       }
     }
-  }
 
-  // Generate schemas file
-  const schemasContent = generateSchemasFile(schemas, config.tsTypesPath, usedSchemas);
-  const schemasPath = path.join(mocksDir, 'schemas.ts');
-  fs.writeFileSync(schemasPath, schemasContent);
-  console.log(`Generated ${path.relative(cwd, schemasPath)}`);
+    // If no response schemas but there's a POST with request schema, collect it for the collection
+    if (!hasResponseSchema && postHandler?.requestSchema) {
+      collectDependencies(postHandler.requestSchema);
+    }
+  }
 
   // Generate individual default files in config directory
   const configDir = path.join(mocksDir, 'config');
@@ -230,69 +176,174 @@ async function main() {
     fs.mkdirSync(configDir, { recursive: true });
   }
 
-  for (const [schemaName, schema] of Object.entries(schemas)) {
-    // Skip enum schemas - they don't need config files
-    if (schema.enum) continue;
+  // Calculate relative import paths from generated locations to types file
+  const tsTypesAbsolutePath = path.isAbsolute(config.tsTypesPath)
+    ? config.tsTypesPath
+    : path.join(cwd, config.tsTypesPath);
 
-    // Skip schemas that are not used in any handlers
-    if (!usedSchemas.has(schemaName)) continue;
+  // For imports in TypeScript files, we need paths relative to the file location, not the directory
+  // So we calculate relative to the directory and ensure it starts with ./ or ../
+  let tsTypesPathFromGenerated = path
+    .relative(generatedDir, tsTypesAbsolutePath)
+    .replace(/\\/g, '/');
+  let tsTypesPathFromConfig = path.relative(configDir, tsTypesAbsolutePath).replace(/\\/g, '/');
 
-    const identifierName = toCamelCase(schemaName);
-    const configFileName = `${identifierName}.ts`;
-    const configFilePath = path.join(configDir, configFileName);
+  // Ensure paths start with ./ or ../
+  if (!tsTypesPathFromGenerated.startsWith('.')) {
+    tsTypesPathFromGenerated = './' + tsTypesPathFromGenerated;
+  }
+  if (!tsTypesPathFromConfig.startsWith('.')) {
+    tsTypesPathFromConfig = './' + tsTypesPathFromConfig;
+  }
 
-    // Generate file if it doesn't exist (won't overwrite manual edits)
-    // Or if force flag is set, always regenerate
-    if (!fs.existsSync(configFilePath) || config.force) {
-      const pathParams = schemaPathParams.get(schemaName) || new Set<string>();
-      const needsMapToQuery = pathParams.size > 0;
-      const defaultContent = generateDefaultFile(
-        schemaName,
-        schema,
-        schemas,
-        config.tsTypesPath,
-        pathParams,
-        needsMapToQuery,
-      );
-      fs.writeFileSync(configFilePath, defaultContent);
-      console.log(`Generated ${path.relative(cwd, configFilePath)}`);
+  // Generate schemas file
+  const schemasContent = generateSchemasFile(schemas, tsTypesPathFromGenerated, usedSchemas);
+  const schemasPath = path.join(generatedDir, 'schemas.ts');
+  fs.writeFileSync(schemasPath, schemasContent);
+  console.log(`Generated ${path.relative(cwd, schemasPath)}`);
+
+  // Collect all response schemas (schemas that will have their own config files)
+  const responseSchemas = new Set<string>();
+  for (const [pathKey, pathHandlers] of handlers.entries()) {
+    const getHandler = pathHandlers.find((h) => h.method === 'get');
+    const schemasInPath = pathSchemas.get(pathKey) || new Set<string>();
+    const primarySchema = getHandler?.responseSchema || Array.from(schemasInPath)[0];
+    if (primarySchema) {
+      responseSchemas.add(primarySchema);
     }
   }
 
-  for (const [schemaName, schemaHandlers] of handlers.entries()) {
-    if (schemaName === 'default') {
-      // Skip default group (handlers without schemas)
-      continue;
+  // Count dependency usage to determine shared vs inline schemas
+  const dependencyUsageCount = new Map<string, number>();
+
+  function countDependencies(schema: OpenAPISchema, visited = new Set<string>()) {
+    if (!schema) return;
+
+    if (schema.$ref) {
+      const refName = schema.$ref.match(/#\/components\/schemas\/(.+)$/)?.[1];
+      const refSchema = refName && schemas[refName];
+      if (
+        refName &&
+        refSchema &&
+        !refSchema.enum &&
+        refSchema.properties &&
+        !responseSchemas.has(refName)
+      ) {
+        // Avoid counting circular refs
+        if (!visited.has(refName)) {
+          dependencyUsageCount.set(refName, (dependencyUsageCount.get(refName) || 0) + 1);
+          visited.add(refName);
+          countDependencies(refSchema, visited);
+        }
+      }
     }
 
-    if (!schemas[schemaName]) {
-      // Skip if no schema found
-      continue;
+    if (schema.properties) {
+      Object.values(schema.properties).forEach((prop: OpenAPISchema) =>
+        countDependencies(prop, visited),
+      );
     }
 
-    const identifierName = toCamelCase(schemaName);
-    const fileName = identifierName; // Use sanitized name as file name
-    schemaNameMap.set(fileName, identifierName);
+    if (schema.items) {
+      countDependencies(schema.items, visited);
+    }
+  }
 
-    const combinedContent = generateCombinedFile(
-      schemaName,
-      schemaHandlers,
+  for (const schemaName of responseSchemas) {
+    countDependencies(schemas[schemaName]);
+  }
+
+  // Schemas used by 2+ response schemas go in shared.ts
+  const sharedSchemas = new Set<string>();
+  for (const [depName, count] of dependencyUsageCount.entries()) {
+    if (count > 1) {
+      sharedSchemas.add(depName);
+    }
+  }
+
+  // Generate shared.ts with factory functions for multi-use dependencies
+  if (sharedSchemas.size > 0) {
+    const sharedContent = generateSharedFile(schemas, sharedSchemas, tsTypesPathFromConfig);
+    const sharedPath = path.join(configDir, 'shared.ts');
+    fs.writeFileSync(sharedPath, sharedContent);
+    console.log(`Generated ${path.relative(cwd, sharedPath)}`);
+  }
+
+  // Generate config and handler files per path group
+  for (const [pathKey, pathHandlers] of handlers.entries()) {
+    // Generate a file for each path
+    // Remove path parameters from the filename but keep them in the identifier for export names
+    const sanitizedPath = pathKey
+      .replace(/^\//, '')
+      .replace(/\{[^}]+\}/g, '') // Remove {param} style parameters
+      .replace(/:[^/]+/g, '') // Remove :param style parameters
+      .replace(/\//g, '-')
+      .replace(/--+/g, '-')
+      .replace(/^-+|-+$/g, ''); // Remove leading/trailing hyphens
+
+    const identifierName = toCamelCase(sanitizedPath || 'root');
+    const fileName = identifierName;
+    pathNameMap.set(fileName, identifierName);
+
+    // Collect schemas and path params for this path group
+    const pathParamsInPath = new Set<string>();
+    for (const handler of pathHandlers) {
+      if (handler.pathParams) {
+        handler.pathParams.forEach((param) => pathParamsInPath.add(param.name));
+      }
+    }
+
+    // Get the primary schema (GET response schema or any response schema)
+    const getHandler = pathHandlers.find((h) => h.method === 'get');
+    // Only consider response schemas, not request schemas
+    const responseSchemaInPath = pathHandlers.find((h) => h.responseSchema)?.responseSchema;
+    // If no response schema, use POST request schema as fallback for collection-based endpoints
+    const postHandler = pathHandlers.find((h) => h.method === 'post');
+    const fallbackRequestSchema = !responseSchemaInPath && postHandler?.requestSchema;
+    const primarySchema =
+      getHandler?.responseSchema || responseSchemaInPath || fallbackRequestSchema;
+
+    if (primarySchema && schemas[primarySchema]) {
+      // Generate config file for this path group
+      const configFileName = `${fileName}.ts`;
+      const configFilePath = path.join(configDir, configFileName);
+
+      if (!fs.existsSync(configFilePath) || config.force) {
+        const needsMapToQuery = pathParamsInPath.size > 0;
+        const configContent = generateDefaultFile(
+          primarySchema,
+          schemas[primarySchema],
+          schemas,
+          tsTypesPathFromConfig,
+          pathParamsInPath,
+          needsMapToQuery,
+          responseSchemas,
+          sharedSchemas,
+        );
+        fs.writeFileSync(configFilePath, configContent);
+        console.log(`Generated ${path.relative(cwd, configFilePath)}`);
+      }
+    }
+
+    const combinedContent = generatePathGroupFile(
+      pathKey,
+      pathHandlers,
       baseUrl,
-      schemas[schemaName],
       schemas,
-      config.tsTypesPath,
+      tsTypesPathFromGenerated,
       usePerHandlerDelay,
-      true, // Enable collections with generated schemas
+      identifierName,
     );
+
     const fileNameWithExt = `${fileName}.ts`;
-    const schemaPath = path.join(mocksDir, fileNameWithExt);
-    fs.writeFileSync(schemaPath, combinedContent);
-    console.log(`Generated ${path.relative(cwd, schemaPath)}`);
+    const filePath = path.join(generatedDir, fileNameWithExt);
+    fs.writeFileSync(filePath, combinedContent);
+    console.log(`Generated ${path.relative(cwd, filePath)}`);
   }
 
   // Generate main handlers file
-  const mainHandlerContent = generateMainHandlerFile(schemaNameMap, config.globalDelay ?? true);
-  const handlersPath = path.join(mocksDir, 'handlers.ts');
+  const mainHandlerContent = generateMainHandlerFile(pathNameMap, config.globalDelay ?? true);
+  const handlersPath = path.join(generatedDir, 'handlers.ts');
   fs.writeFileSync(handlersPath, mainHandlerContent);
   console.log(`Generated ${path.relative(cwd, handlersPath)}`);
 

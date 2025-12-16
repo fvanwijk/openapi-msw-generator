@@ -43,13 +43,53 @@ export function generateHandlerCode(
 
   if (!handler.responseSchema) {
     // No schema, return appropriate response based on status code
-    genericArgs = hasParams ? `<${pathParamsType}>` : '';
+    const requestTypeName = handler.requestSchema ? toPascalCase(handler.requestSchema) : 'never';
+    genericArgs = hasParams
+      ? `<${pathParamsType}, ${requestTypeName}>`
+      : `<never, ${requestTypeName}>`;
     if (handler.method === 'delete' && useCollection && collectionName && hasParams) {
       // DELETE with collection
       const lines = [
         delayLine && 'await delay();',
         `await ${collectionName}.delete(q => q.where(mapToQueryCondition(params)));`,
         `return new HttpResponse(null, { status: ${statusCode} });`,
+      ].filter(Boolean);
+      handlerBody = lines.join('\n');
+    } else if (
+      (handler.method === 'put' || handler.method === 'patch') &&
+      useCollection &&
+      collectionName &&
+      hasParams
+    ) {
+      // PUT/PATCH with collection but no response schema
+      const factoryName = schemaName ? `create${toPascalCase(schemaName)}` : 'body';
+      const updateLogic =
+        handler.method === 'patch'
+          ? '    Object.assign(item, body);'
+          : schemaName
+          ? `    // eslint-disable-next-line @typescript-eslint/no-unused-vars\n    item = ${factoryName}(body);`
+          : '    return body;';
+      const lines = [
+        'const body = await request.json();',
+        delayLine && 'await delay();',
+        `await ${collectionName}.update(q => q.where(mapToQueryCondition(params)), {`,
+        '  data(item) {',
+        updateLogic,
+        '  },',
+        '});',
+        `return new HttpResponse(null, { status: ${statusCode} });`,
+      ].filter(Boolean);
+      handlerBody = lines.join('\n');
+    } else if (handler.method === 'post' && useCollection && collectionName) {
+      // POST with collection but no response schema (201 Created)
+      const paramsArg = hasParams ? ', params' : '';
+      const lines = [
+        'const body = await request.json();',
+        delayLine && 'await delay();',
+        `await ${collectionName}.create(mapToCollectionItem(body${paramsArg}));`,
+        statusCode === 201
+          ? `return new HttpResponse(null, { status: 201 });`
+          : `return HttpResponse.json(created);`,
       ].filter(Boolean);
       handlerBody = lines.join('\n');
     } else if (isNoContent) {
@@ -83,6 +123,24 @@ export function generateHandlerCode(
         ].filter(Boolean);
         handlerBody = lines.join('\n');
       }
+    } else if (handler.method === 'get' && hasParams && handler.isArray) {
+      // GET filtered items (array with path params)
+      genericArgs = `<${pathParamsType}, never, ${typeName}[]>`;
+
+      if (useCollection && collectionName) {
+        const lines = [
+          delayLine && 'await delay();',
+          `const items = await ${collectionName}.findMany(q => q.where(mapToQueryCondition(params)));`,
+          'return HttpResponse.json(items);',
+        ].filter(Boolean);
+        handlerBody = lines.join('\n');
+      } else {
+        const lines = [
+          delayLine && 'await delay();',
+          `return HttpResponse.json([create${typeName}(params)]);`,
+        ].filter(Boolean);
+        handlerBody = lines.join('\n');
+      }
     } else if (handler.method === 'get' && hasParams) {
       // GET single item
       genericArgs = `<${pathParamsType}, never, ${typeName}>`;
@@ -103,12 +161,16 @@ export function generateHandlerCode(
       }
     } else if (handler.method === 'post') {
       // POST create item
-      genericArgs = `<never, ${typeName}, ${typeName}>`;
+      const requestTypeName = handler.requestSchema
+        ? toPascalCase(handler.requestSchema)
+        : typeName;
+      genericArgs = `<${pathParamsType}, ${requestTypeName}, ${typeName}>`;
       if (useCollection && collectionName) {
+        const paramsArg = hasParams ? ', params' : '';
         const lines = [
           'const body = await request.json();',
           delayLine && 'await delay();',
-          `const created = await ${collectionName}.create(create${typeName}(body));`,
+          `const created = await ${collectionName}.create(mapToCollectionItem(body${paramsArg}));`,
           'return HttpResponse.json(created);',
         ].filter(Boolean);
         handlerBody = lines.join('\n');
@@ -129,16 +191,25 @@ export function generateHandlerCode(
       }
     } else if (handler.method === 'put' || handler.method === 'patch') {
       // PUT/PATCH update item
-      const requestType = handler.method === 'patch' ? `Partial<${typeName}>` : typeName;
+      const requestTypeName = handler.requestSchema
+        ? toPascalCase(handler.requestSchema)
+        : typeName;
+      const requestType =
+        handler.method === 'patch' ? `Partial<${requestTypeName}>` : requestTypeName;
       genericArgs = `<${pathParamsType}, ${requestType}, ${typeName}>`;
 
       if (useCollection && collectionName) {
+        const paramsArg = hasParams ? ', params' : '';
+        const updateLogic =
+          handler.method === 'patch'
+            ? '    Object.assign(item, body);'
+            : `    // eslint-disable-next-line @typescript-eslint/no-unused-vars\n    item = mapToCollectionItem(body${paramsArg});`;
         const lines = [
           'const body = await request.json();',
           delayLine && 'await delay();',
           `const updated = await ${collectionName}.update(q => q.where(mapToQueryCondition(params)), {`,
           '  data(item) {',
-          '    Object.assign(item, body);',
+          updateLogic,
           '  },',
           '});',
           'return updated ? HttpResponse.json(updated as ' +

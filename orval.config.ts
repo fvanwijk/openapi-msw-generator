@@ -1,23 +1,23 @@
-import { defineConfig } from "orval";
+import { defineConfig } from 'orval';
 
 export default defineConfig({
   placeholderApi: {
-    input: "./openapi.json",
+    input: './openapi.json',
     output: {
       baseUrl: {
         getBaseUrlFromSpecification: true,
       },
-      client: "react-query",
-      httpClient: "fetch",
+      client: 'react-query',
+      httpClient: 'fetch',
       indexFiles: false,
-      mode: "single",
+      mode: 'single',
       override: {
         fetch: {
           includeHttpResponseReturnType: false,
         },
         mutator: {
-          name: "customFetch",
-          path: "./src/customFetch.ts",
+          name: 'customFetch',
+          path: './src/customFetch.ts',
         },
         query: {
           signal: true,
@@ -26,7 +26,7 @@ export default defineConfig({
         },
       },
       prettier: true,
-      target: "./src/generated/placeholderApi.ts",
+      target: './src/generated/placeholderApi.ts',
     },
   },
 });

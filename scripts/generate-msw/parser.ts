@@ -79,11 +79,34 @@ function getRequestSchema(operation: OpenAPIOperation): string | null {
   return null;
 }
 
+export function getResourceGroupKey(path: string, method: string): string {
+  // POST creates new resources, so it belongs to the collection path (without trailing param)
+  // GET/PUT/PATCH/DELETE on /:id paths should be grouped with their collection
+  // Sub-resources (paths with additional segments after the ID) stay separate
+
+  // If path ends with a parameter like /:id or /{id}, and method is not POST,
+  // group it with the collection path (remove the trailing parameter)
+  const pathSegments = path.split('/').filter(Boolean);
+
+  if (pathSegments.length === 0) return path;
+
+  const lastSegment = pathSegments[pathSegments.length - 1];
+  const isParameter =
+    lastSegment.startsWith(':') || (lastSegment.startsWith('{') && lastSegment.endsWith('}'));
+
+  if (isParameter && method !== 'post') {
+    // Remove the trailing parameter to group with collection
+    return '/' + pathSegments.slice(0, -1).join('/');
+  }
+
+  return path;
+}
+
 export function parseOpenAPI(spec: OpenAPISpec): {
   handlers: Map<string, Handler[]>;
   schemas: Record<string, OpenAPISchema>;
 } {
-  const handlersBySchema = new Map<string, Handler[]>();
+  const handlersByPath = new Map<string, Handler[]>();
   const schemas = spec.components?.schemas || {};
 
   for (const [path, pathItem] of Object.entries(spec.paths)) {
@@ -138,17 +161,17 @@ export function parseOpenAPI(spec: OpenAPISpec): {
           tag,
         };
 
-        // Group by schema name, falling back to tag if no response schema
-        const groupKey = responseSchema || tag;
-        if (!handlersBySchema.has(groupKey)) {
-          handlersBySchema.set(groupKey, []);
+        // Group by resource - POST goes to collection path, others with trailing params join their collection
+        const groupKey = getResourceGroupKey(path, method);
+        if (!handlersByPath.has(groupKey)) {
+          handlersByPath.set(groupKey, []);
         }
-        handlersBySchema.get(groupKey)!.push(handler);
+        handlersByPath.get(groupKey)!.push(handler);
       }
     }
   }
 
-  return { handlers: handlersBySchema, schemas };
+  return { handlers: handlersByPath, schemas };
 }
 
 function generateHandlerName(method: string, path: string, operationId?: string): string {
