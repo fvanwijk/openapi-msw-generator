@@ -1,0 +1,65 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`templates/main > generateMainFile > generates main handler file with custom delay value 1`] = `
+"import { delay, http } from 'msw';
+import { postsHandlers } from './posts.ts';
+
+const delayHandler = delay(1000);
+
+export const handlers = [
+  delayHandler,
+  ...postsHandlers,
+];"
+`;
+
+exports[`templates/main > generateMainFile > generates main handler file with delay 1`] = `
+"import { delay, http } from 'msw';
+import { postsHandlers } from './posts.ts';
+import { commentsHandlers } from './comments.ts';
+
+const delayHandler = delay();
+
+export const handlers = [
+  delayHandler,
+  ...postsHandlers,
+  ...commentsHandlers,
+];"
+`;
+
+exports[`templates/main > generateMainFile > generates main handler file with multiple handler files 1`] = `
+"import { postsHandlers } from './posts.ts';
+import { usersHandlers } from './users.ts';
+import { commentsHandlers } from './comments.ts';
+
+export const handlers = [
+  ...postsHandlers,
+  ...usersHandlers,
+  ...commentsHandlers,
+];"
+`;
+
+exports[`templates/main > generateMainFile > generates main handler file with single handler file 1`] = `
+"import { postsHandlers } from './posts.ts';
+
+export const handlers = [
+  ...postsHandlers,
+];"
+`;
+
+exports[`templates/main > generateMainFile > generates main handler file without delay 1`] = `
+"import { postsHandlers } from './posts.ts';
+import { commentsHandlers } from './comments.ts';
+
+export const handlers = [
+  ...postsHandlers,
+  ...commentsHandlers,
+];"
+`;
+
+exports[`templates/main > generateMainFile > handles empty handler files 1`] = `
+"
+
+export const handlers = [
+  ,
+];"
+`;

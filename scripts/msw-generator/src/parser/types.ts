@@ -1,0 +1,93 @@
+export interface OpenAPISpec {
+  openapi: string;
+  info: {
+    title: string;
+    version: string;
+  };
+  paths: Record<string, PathItem>;
+  components?: {
+    schemas?: Record<string, SchemaObject>;
+  };
+}
+
+export interface PathItem {
+  get?: OperationObject;
+  post?: OperationObject;
+  put?: OperationObject;
+  patch?: OperationObject;
+  delete?: OperationObject;
+  parameters?: ParameterObject[];
+}
+
+export interface OperationObject {
+  operationId?: string;
+  summary?: string;
+  description?: string;
+  parameters?: ParameterObject[];
+  requestBody?: RequestBodyObject;
+  responses: Record<string, ResponseObject>;
+}
+
+export interface ParameterObject {
+  name: string;
+  in: 'path' | 'query' | 'header' | 'cookie';
+  required?: boolean;
+  schema?: SchemaObject | ReferenceObject;
+}
+
+export interface RequestBodyObject {
+  required?: boolean;
+  content: Record<string, MediaTypeObject>;
+}
+
+export interface ResponseObject {
+  description: string;
+  content?: Record<string, MediaTypeObject>;
+}
+
+export interface MediaTypeObject {
+  schema?: SchemaObject | ReferenceObject;
+}
+
+export interface SchemaObject {
+  type?: string;
+  format?: string;
+  properties?: Record<string, SchemaObject | ReferenceObject>;
+  items?: SchemaObject | ReferenceObject;
+  required?: string[];
+  enum?: any[];
+  allOf?: (SchemaObject | ReferenceObject)[];
+  oneOf?: (SchemaObject | ReferenceObject)[];
+  anyOf?: (SchemaObject | ReferenceObject)[];
+  $ref?: string;
+}
+
+export interface ReferenceObject {
+  $ref: string;
+}
+
+export interface ParsedHandler {
+  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
+  path: string;
+  operationId?: string;
+  requestSchema?: string;
+  responseSchema?: string;
+  isArray: boolean;
+  pathParams: PathParam[];
+  statusCode: string;
+}
+
+export interface PathParam {
+  name: string;
+  type: string;
+}
+
+export interface ParsedSchema {
+  name: string;
+  schema: SchemaObject;
+}
+
+export interface ParseResult {
+  handlers: ParsedHandler[];
+  schemas: Map<string, ParsedSchema>;
+}

@@ -1,8 +1,7 @@
-import { delay, http } from 'msw';
+import { delay } from 'msw';
 
-import { postsHandlers } from './posts';
-export const delayHandler = http.all('*', async () => {
-  await delay();
-});
+import { postsHandlers } from './posts.ts';
+
+const delayHandler = delay();
 
 export const handlers = [delayHandler, ...postsHandlers];

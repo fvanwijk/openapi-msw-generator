@@ -1,49 +1,60 @@
 import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw';
 
-import { postSchema } from './schemas';
+import { postSchema } from './schemas.ts';
 import type { Post } from '../../generated/placeholderApi.ts';
-import { createPost, mapToCollectionItem, mapToQueryCondition } from '../config/posts';
+import { createPost, mapToCollectionItem, mapToQueryCondition } from '../config/post.ts';
 
-export const postCollection = new Collection({ schema: postSchema });
-await postCollection.createMany(5, (i) => createPost({ id: String(i + 1) }, i));
+const postCollection = new Collection({ schema: postSchema });
+postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
 
 export const getPostsHandler = http.get<never, never, Post[]>('*/posts', async () => {
-  return HttpResponse.json(postCollection.all());
+  const items = postCollection.findMany((q) => q.where({}));
+  return HttpResponse.json(items);
 });
 
 export const postPostsHandler = http.post<never, Post, Post>('*/posts', async ({ request }) => {
   const body = await request.json();
   const created = await postCollection.create(mapToCollectionItem(body));
-  return HttpResponse.json(created);
+  return HttpResponse.json(created, { status: 205 });
 });
 
-export const getPostsIdHandler = http.get<{ id: string }, never, Post>(
+export const getPostHandler = http.get<{ id: string }, never, Post>(
   '*/posts/:id',
   async ({ params }) => {
-    const item = await postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
+    const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
+    if (!item) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    return HttpResponse.json(item);
   },
 );
 
-export const putPostsIdHandler = http.put<{ id: string }, Post, Post>(
+export const putPostHandler = http.put<{ id: string }, Post, Post>(
   '*/posts/:id',
   async ({ params, request }) => {
     const body = await request.json();
-    const updated = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
+    const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
       data(item) {
+        const updated = mapToCollectionItem(body, params);
         // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        item = mapToCollectionItem(body, params);
+        item = updated;
       },
     });
-    return updated ? HttpResponse.json(updated as Post) : new HttpResponse(null, { status: 404 });
+    if (!result) {
+      return new HttpResponse(null, { status: 404 });
+    }
+    return HttpResponse.json(mapToCollectionItem(body, params));
   },
 );
 
-export const deletePostsIdHandler = http.delete<{ id: string }, never>(
+export const deletePostHandler = http.delete<{ id: string }, never, never>(
   '*/posts/:id',
   async ({ params }) => {
-    await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
+    const result = await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
+    if (!result) {
+      return new HttpResponse(null, { status: 404 });
+    }
     return new HttpResponse(null, { status: 204 });
   },
 );
@@ -51,7 +62,7 @@ export const deletePostsIdHandler = http.delete<{ id: string }, never>(
 export const postsHandlers = [
   getPostsHandler,
   postPostsHandler,
-  getPostsIdHandler,
-  putPostsIdHandler,
-  deletePostsIdHandler,
+  getPostHandler,
+  putPostHandler,
+  deletePostHandler,
 ];

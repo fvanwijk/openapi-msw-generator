@@ -2,7 +2,8 @@
  * Generated Standard Schema V1 definitions for @msw/data collections
  * These schemas define the structure and validation of mock data entities
  */
-import type { Comment, Post } from '../../generated/placeholderApi.ts';
+
+import type { Post } from '../../generated/placeholderApi.ts';
 
 export function createSchema<T>() {
   return {
@@ -21,4 +22,3 @@ export function createSchema<T>() {
 }
 
 export const postSchema = createSchema<Post>();
-export const commentSchema = createSchema<Comment>();

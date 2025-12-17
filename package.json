@@ -3,13 +3,16 @@
   "private": true,
   "version": "0.0.0",
   "type": "module",
+  "workspaces": [
+    "scripts/msw-generator"
+  ],
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "generate:api": "orval --config orval.config.ts",
-    "generate:msw": "tsx scripts/generate-msw/index.ts"
+    "generate:msw": "msw-generator"
   },
   "dependencies": {
     "@hookform/resolvers": "5.2.2",

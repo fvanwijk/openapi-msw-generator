@@ -1,0 +1,576 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildGenerationModel } from './builder';
+import type { ResolvedConfig } from '../config/types.js';
+import type { PathGroup } from '../parser/path-grouper.js';
+import type { SchemaAnalysis } from '../parser/schema-analyzer.js';
+import type { ParsedSchema } from '../parser/types.js';
+
+describe('model/builder', () => {
+  const mockConfig: ResolvedConfig = {
+    baseUrl: '*',
+    clean: false,
+    force: false,
+    globalDelay: false,
+    openApiPath: 'openapi.json',
+    postHooks: [],
+    tsTypesPath: 'src/generated/api.ts',
+  };
+
+  describe('buildGenerationModel', () => {
+    it('builds complete model with single path group', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts',
+              pathParams: [],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+            {
+              isArray: false,
+              method: 'post',
+              path: '/posts',
+              pathParams: [],
+              requestSchema: 'post',
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+            {
+              isArray: false,
+              method: 'get',
+              path: '/posts/{id}',
+              pathParams: [{ name: 'id', type: 'string' }],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: {
+              properties: {
+                body: { type: 'string' },
+                id: { type: 'string' },
+                title: { type: 'string' },
+              },
+              required: ['title'],
+              type: 'object',
+            },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'request',
+              dependencies: new Set(),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 3,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      expect(model.config).toBe(mockConfig);
+      expect(model.schemas.size).toBe(1);
+      expect(model.schemas.has('post')).toBe(true);
+      expect(model.pathGroups).toHaveLength(1);
+      expect(model.pathGroups[0].identifier).toBe('posts');
+      expect(model.pathGroups[0].handlers).toHaveLength(3);
+      expect(model.files.handlers).toHaveLength(1);
+      expect(model.files.configs).toHaveLength(1);
+      expect(model.files.schemas).toBeDefined();
+      expect(model.files.main).toBeDefined();
+    });
+
+    it('builds model with nested path groups', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts',
+              pathParams: [],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+        {
+          fileName: 'posts-comments',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts/{postId}/comments',
+              pathParams: [{ name: 'postId', type: 'string' }],
+              responseSchema: 'comment',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'postsComments',
+          key: '/posts/{postId}/comments',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: {
+              properties: { id: { type: 'string' }, title: { type: 'string' } },
+              type: 'object',
+            },
+          },
+        ],
+        [
+          'comment',
+          {
+            name: 'comment',
+            schema: {
+              properties: {
+                body: { type: 'string' },
+                id: { type: 'string' },
+                postId: { type: 'string' },
+              },
+              type: 'object',
+            },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'request',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+          [
+            'comment',
+            {
+              category: 'request',
+              dependencies: new Set([]),
+              name: 'comment',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post', 'comment']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      expect(model.pathGroups).toHaveLength(2);
+      expect(model.pathGroups[0].identifier).toBe('posts');
+      expect(model.pathGroups[1].identifier).toBe('postsComments');
+      expect(model.files.handlers).toHaveLength(2);
+      expect(model.files.configs).toHaveLength(2);
+    });
+
+    it('builds handler models with correct properties', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: false,
+              method: 'get',
+              path: '/posts/{id}',
+              pathParams: [{ name: 'id', type: 'string' }],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+            {
+              isArray: false,
+              method: 'delete',
+              path: '/posts/{id}',
+              pathParams: [{ name: 'id', type: 'string' }],
+              statusCode: '204',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: { properties: { id: { type: 'string' } }, type: 'object' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'response',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      const handlers = model.pathGroups[0].handlers;
+      expect(handlers).toHaveLength(2);
+
+      const getHandler = handlers.find((h) => h.method === 'get');
+      expect(getHandler).toBeDefined();
+      expect(getHandler?.name).toBe('getPostHandler'); // Singular form
+      expect(getHandler?.mswPath).toBe('*/posts/:id');
+      expect(getHandler?.pathParams).toHaveLength(1);
+      expect(getHandler?.responseSchema).toBe('Post'); // PascalCase
+      expect(getHandler?.useCollection).toBe(true);
+
+      const deleteHandler = handlers.find((h) => h.method === 'delete');
+      expect(deleteHandler).toBeDefined();
+      expect(deleteHandler?.name).toBe('deletePostHandler');
+      expect(deleteHandler?.useCollection).toBe(true);
+    });
+
+    it('determines primary schema from POST request', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: false,
+              method: 'post',
+              path: '/posts',
+              pathParams: [],
+              requestSchema: 'post',
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: { properties: { title: { type: 'string' } }, type: 'object' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'request',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      expect(model.pathGroups[0].primarySchema).toBe('Post');
+      expect(model.files.handlers[0].collectionSchema).toBe('Post');
+    });
+
+    it('builds config files with inline dependencies', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: false,
+              method: 'post',
+              path: '/posts',
+              pathParams: [],
+              requestSchema: 'post',
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: {
+              properties: {
+                id: { type: 'string' },
+                tag: { $ref: '#/components/schemas/tag' },
+              },
+              type: 'object',
+            },
+          },
+        ],
+        [
+          'tag',
+          {
+            name: 'tag',
+            schema: { enum: ['draft', 'published'], type: 'string' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'request',
+              dependencies: new Set(['tag']),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+          [
+            'tag',
+            {
+              category: 'shared',
+              dependencies: new Set([]),
+              name: 'tag',
+              needsConfig: false,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post', 'tag']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      const configFile = model.files.configs[0];
+      expect(configFile.schema.name).toBe('post');
+      expect(configFile.inlineDependencies).toHaveLength(1);
+      expect(configFile.inlineDependencies[0].name).toBe('tag');
+    });
+
+    it('builds schema file with correct imports', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts',
+              pathParams: [],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: { properties: { id: { type: 'string' } }, type: 'object' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'response',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      const schemaFile = model.files.schemas;
+      expect(schemaFile.schemas).toContain('Post');
+      expect(schemaFile.imports).toHaveLength(1);
+      expect(schemaFile.imports[0].isType).toBe(true);
+      expect(schemaFile.imports[0].named).toContain('Post'); // PascalCase in imports
+    });
+
+    it('sets needsMapToQuery correctly', () => {
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts',
+              pathParams: [],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+            {
+              isArray: false,
+              method: 'get',
+              path: '/posts/{id}',
+              pathParams: [{ name: 'id', type: 'string' }],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: { properties: { id: { type: 'string' } }, type: 'object' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'response',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 2,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(mockConfig, pathGroups, schemas, analysis);
+
+      expect(model.pathGroups[0].needsMapToQuery).toBe(true);
+    });
+
+    it('applies baseUrl to handler paths', () => {
+      const configWithBaseUrl: ResolvedConfig = {
+        ...mockConfig,
+        baseUrl: 'https://api.example.com',
+      };
+
+      const pathGroups: PathGroup[] = [
+        {
+          fileName: 'posts',
+          handlers: [
+            {
+              isArray: true,
+              method: 'get',
+              path: '/posts',
+              pathParams: [],
+              responseSchema: 'post',
+              statusCode: '200',
+            },
+          ],
+          identifier: 'posts',
+          key: '/posts',
+        },
+      ];
+
+      const schemas = new Map<string, ParsedSchema>([
+        [
+          'post',
+          {
+            name: 'post',
+            schema: { properties: { id: { type: 'string' } }, type: 'object' },
+          },
+        ],
+      ]);
+
+      const analysis: SchemaAnalysis = {
+        dependencies: new Map([
+          [
+            'post',
+            {
+              category: 'response',
+              dependencies: new Set([]),
+              name: 'post',
+              needsConfig: true,
+              usageCount: 1,
+            },
+          ],
+        ]),
+        sharedSchemas: new Set(),
+        usedSchemas: new Set(['post']),
+      };
+
+      const model = buildGenerationModel(configWithBaseUrl, pathGroups, schemas, analysis);
+
+      expect(model.pathGroups[0].handlers[0].mswPath).toBe('https://api.example.com/posts');
+    });
+  });
+});
