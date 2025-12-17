@@ -14,17 +14,14 @@ export function generateFactory(schema: SchemaModel, isInline: boolean = false):
   }
 
   if (schema.type === 'binary') {
-    return `${exportKeyword}function ${functionName}(): Blob {
-  return new Blob();
+    return `${exportKeyword}function ${functionName}(overrides?: ${typeName}, _i?: number): ${typeName} {
+  return overrides ?? new Blob();
 }`;
   }
 
-  if (schema.type === 'enum' && schema.enumValues && schema.enumValues.length > 0) {
-    const firstValue =
-      typeof schema.enumValues[0] === 'string' ? `'${schema.enumValues[0]}'` : schema.enumValues[0];
-    return `${exportKeyword}function ${functionName}(overrides?: ${typeName}, _i?: number): ${typeName} {
-  return overrides ?? ${firstValue};
-}`;
+  // Do not generate factories for enums
+  if (schema.type === 'enum') {
+    return '';
   }
 
   if (schema.type === 'array') {
@@ -73,11 +70,13 @@ ${propertyLines.join('\n')}
 export function generateMapper(schema: SchemaModel): string {
   const pascalName = toPascalCase(schema.name);
   const typeName = schema.tsType;
-  return `export function mapToCollectionItem<
-  TBody = Partial<${typeName}>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): ${typeName} {
-  return create${pascalName}(body as Partial<${typeName}>);
+  const isBinary = schema.type === 'binary';
+  const bodyType = isBinary ? typeName : `Partial<${typeName}>`;
+  return `export function mapToCollectionItem<TBody = ${bodyType}>(
+  body: TBody,
+  _params?: PathParams,
+): ${typeName} {
+  return create${pascalName}(body as ${bodyType});
   // Customize this function to merge path params into the collection item:
   // return create${pascalName}({ ...body, id: params?.id });
 }`;
@@ -89,17 +88,27 @@ export function generateConverter(
 ): string {
   if (pathParams.length === 0) return '';
 
-  const conversions = pathParams.map((param) => {
+  // Filter params that exist as properties in the schema
+  const schemaProperties = schema.properties ? Object.keys(schema.properties) : [];
+  const matchingParams = pathParams.filter((param) => schemaProperties.includes(param.name));
+
+  // If no params match, return an empty object
+  if (matchingParams.length === 0) {
+    return `export function mapToQueryCondition(_params: PathParams): Condition<${schema.tsType}> {
+  return {};
+}`;
+  }
+
+  const conversions = matchingParams.map((param) => {
+    // Handle PathParams being string | string[] by converting array to string first
+    const paramAccess = `params.${param.name}`;
+    const stringValue = `(Array.isArray(${paramAccess}) ? ${paramAccess}[0] : ${paramAccess})`;
     const converter =
-      param.type === 'number' || param.type === 'integer'
-        ? `Number(params.${param.name})`
-        : `params.${param.name}`;
+      param.type === 'number' || param.type === 'integer' ? `Number(${stringValue})` : stringValue;
     return `    ${param.name}: ${converter},`;
   });
 
-  return `export function mapToQueryCondition(params: { ${pathParams
-    .map((p) => `${p.name}: string`)
-    .join('; ')} }): Condition<${schema.tsType}> {
+  return `export function mapToQueryCondition(params: PathParams): Condition<${schema.tsType}> {
   return {
 ${conversions.join('\n')}
   };
@@ -111,6 +120,12 @@ export function generateConfigFile(
   pathParams: Array<{ name: string; type: string }> = [],
 ): string {
   const imports = generateImports(file.imports);
+
+  // Handle shared.ts specially - generate all shared schemas without mappers
+  if (file.sharedSchemas && file.sharedSchemas.length > 0) {
+    const factories = file.sharedSchemas.map((schema) => generateFactory(schema)).join('\n\n');
+    return `${imports}\n\n${factories}`;
+  }
 
   // Generate inline dependencies
   const inlineFunctions = file.inlineDependencies

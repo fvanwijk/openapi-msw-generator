@@ -91,8 +91,8 @@ export function pathToIdentifier(path: string): string {
  * Converts a path to a file name.
  * Examples:
  * - /posts → posts.ts
- * - /posts/:id/comments → posts-comments.ts
- * - /posts/:id/author → posts-client.ts
+ * - /posts/:id/comments → postsComments.ts
+ * - /posts/:id/author → postsAuthor.ts
  */
 export function pathToFileName(path: string): string {
   // Remove leading slash and parameters
@@ -101,7 +101,7 @@ export function pathToFileName(path: string): string {
     .replace(/\/:[^/]+/g, '')
     .replace(/\{[^}]+\}/g, '');
 
-  // Replace slashes with dashes
-  const kebab = cleaned.split('/').filter(Boolean).join('-');
-  return `${kebab}.ts`;
+  // Split by slashes and convert to camelCase
+  const parts = cleaned.split('/').filter(Boolean);
+  return `${toCamelCase(parts.join('-'))}.ts`;
 }

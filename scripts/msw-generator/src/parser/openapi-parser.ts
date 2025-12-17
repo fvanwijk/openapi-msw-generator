@@ -1,6 +1,7 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
+import { normalizeSchemaName } from '../utils/string-utils.js';
 import type {
   OpenAPISpec,
   ParseResult,
@@ -24,7 +25,8 @@ export function parseOpenAPI(spec: OpenAPISpec): ParseResult {
   // Extract all schemas from components
   if (spec.components?.schemas) {
     for (const [name, schema] of Object.entries(spec.components.schemas)) {
-      schemas.set(name, { name, schema: schema as SchemaObject });
+      const normalizedName = normalizeSchemaName(name);
+      schemas.set(normalizedName, { name: normalizedName, schema: schema as SchemaObject });
     }
   }
 
@@ -105,7 +107,8 @@ function extractSchemaName(schema: SchemaObject | ReferenceObject): string | und
   if ('$ref' in schema && schema.$ref) {
     // Extract name from $ref like "#/components/schemas/User"
     const parts = schema.$ref.split('/');
-    return parts[parts.length - 1];
+    const name = parts[parts.length - 1];
+    return normalizeSchemaName(name);
   }
   return undefined;
 }

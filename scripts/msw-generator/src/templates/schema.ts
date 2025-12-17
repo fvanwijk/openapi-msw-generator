@@ -1,9 +1,9 @@
 import { generateImports } from './helpers.js';
 import type { SchemaFileModel } from '../model/types.js';
-import { toCamelCase } from '../utils/string-utils.js';
+import { getSchemaVariableName } from '../utils/string-utils.js';
 
 export function generateSchemaExport(schemaName: string): string {
-  const schemaVarName = `${toCamelCase(schemaName)}Schema`;
+  const schemaVarName = getSchemaVariableName(schemaName);
   const typeName = schemaName; // Already PascalCase from builder
 
   return `export const ${schemaVarName} = createSchema<${typeName}>();`;

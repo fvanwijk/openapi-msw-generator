@@ -85,6 +85,7 @@ export interface ConfigFileModel {
   schema: SchemaModel;
   imports: Import[];
   inlineDependencies: SchemaModel[];
+  sharedSchemas?: SchemaModel[]; // For shared.ts: multiple schemas in one file
 }
 
 export interface SchemaFileModel {

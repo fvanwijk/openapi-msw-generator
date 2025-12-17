@@ -11,28 +11,24 @@ export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
 
-export function mapToQueryCondition(params: { id: string }): Condition<Post> {
+export function mapToQueryCondition(params: PathParams): Condition<Post> {
   return {
-    id: params.id,
+    id: (Array.isArray(params.id) ? params.id[0] : params.id),
   };
 }"
 `;
 
 exports[`templates/config > generateConfigFile > generates config file with inline dependencies 1`] = `
 "import type { Post, Tag } from '../../generated/placeholderApi.ts';
-
-export function createTag(overrides?: Tag, _i?: number): Tag {
-  return overrides ?? 'draft';
-}
 
 export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   return {
@@ -41,10 +37,10 @@ export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
@@ -61,10 +57,10 @@ export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
@@ -72,26 +68,26 @@ export function mapToCollectionItem<
 `;
 
 exports[`templates/config > generateConverter > generates mapToQueryCondition for multiple params 1`] = `
-"export function mapToQueryCondition(params: { postId: string; commentId: string }): Condition<Comment> {
+"export function mapToQueryCondition(params: PathParams): Condition<Comment> {
   return {
-    postId: params.postId,
-    commentId: Number(params.commentId),
+    postId: (Array.isArray(params.postId) ? params.postId[0] : params.postId),
+    commentId: Number((Array.isArray(params.commentId) ? params.commentId[0] : params.commentId)),
   };
 }"
 `;
 
 exports[`templates/config > generateConverter > generates mapToQueryCondition for number param 1`] = `
-"export function mapToQueryCondition(params: { count: string }): Condition<Post> {
+"export function mapToQueryCondition(params: PathParams): Condition<Post> {
   return {
-    count: Number(params.count),
+    count: Number((Array.isArray(params.count) ? params.count[0] : params.count)),
   };
 }"
 `;
 
 exports[`templates/config > generateConverter > generates mapToQueryCondition for string param 1`] = `
-"export function mapToQueryCondition(params: { id: string }): Condition<Post> {
+"export function mapToQueryCondition(params: PathParams): Condition<Post> {
   return {
-    id: params.id,
+    id: (Array.isArray(params.id) ? params.id[0] : params.id),
   };
 }"
 `;
@@ -103,16 +99,12 @@ exports[`templates/config > generateFactory > generates factory for array type 1
 `;
 
 exports[`templates/config > generateFactory > generates factory for binary type 1`] = `
-"export function createFile(): Blob {
-  return new Blob();
+"export function createFile(overrides?: File, _i?: number): File {
+  return overrides ?? new Blob();
 }"
 `;
 
-exports[`templates/config > generateFactory > generates factory for enum type 1`] = `
-"export function createStatus(overrides?: Status, _i?: number): Status {
-  return overrides ?? 'draft';
-}"
-`;
+exports[`templates/config > generateFactory > generates factory for enum type 1`] = `""`;
 
 exports[`templates/config > generateFactory > generates factory for object type 1`] = `
 "export function createPost(overrides?: Partial<Post>, _i?: number): Post {
@@ -132,10 +124,10 @@ exports[`templates/config > generateFactory > generates factory for primitive ty
 `;
 
 exports[`templates/config > generateMapper > generates mapToCollectionItem function 1`] = `
-"export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+"export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });

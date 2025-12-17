@@ -57,3 +57,90 @@ export function extractPathParams(path: string): string[] {
   const matches = path.matchAll(/[{:]([^}/]+)[}]?/g);
   return Array.from(matches, (m) => m[1]);
 }
+
+/**
+ * Normalizes a schema name to be a valid TypeScript identifier.
+ * Removes periods to create a clean PascalCase name.
+ * Examples:
+ * - "Api.Posts.Replies.GetById.Response" → "ApiPostsRepliesGetByIdResponse"
+ * - "user.profile" → "userprofile"
+ */
+export function normalizeSchemaName(name: string): string {
+  return name.replace(/\./g, '');
+}
+
+/**
+ * Naming Conventions
+ * ===================
+ * These helpers ensure consistent naming across the generated codebase:
+ * - Config files: Named after path group identifier (e.g., "posts-replies.ts")
+ * - Factory functions: PascalCase schema name with "create" prefix (e.g., "createPost")
+ * - Collection variables: camelCase schema name with "Collection" suffix (e.g., "postCollection")
+ * - Schema variables: camelCase schema name with "Schema" suffix (e.g., "postSchema")
+ */
+
+/**
+ * Generates a config file name from a path group identifier.
+ * Path group identifiers are already in camelCase format.
+ * Examples:
+ * - "posts" → "posts.ts"
+ * - "postsReplies" → "postsReplies.ts"
+ * - "usersPostsCommentAttachment" → "usersPostsCommentAttachment.ts"
+ */
+export function getConfigFileName(pathGroupIdentifier: string): string {
+  return `${pathGroupIdentifier}.ts`;
+}
+
+/**
+ * Generates a factory function name from a schema name.
+ * Examples:
+ * - "Post" → "createPost"
+ * - "ApiPostsGetResponse" → "createApiPostsGetResponse"
+ */
+export function getFactoryFunctionName(schemaName: string): string {
+  return `create${toPascalCase(schemaName)}`;
+}
+
+/**
+ * Generates a collection variable name from a schema name.
+ * Examples:
+ * - "Post" → "postCollection"
+ * - "ApiPostsGetResponse" → "apiPostsGetResponseCollection"
+ */
+export function getCollectionName(schemaName: string): string {
+  return `${toCamelCase(schemaName)}Collection`;
+}
+
+/**
+ * Generates a schema variable name from a schema name.
+ * Examples:
+ * - "Post" → "postSchema"
+ * - "ApiPostsGetResponse" → "apiPostsGetResponseSchema"
+ */
+export function getSchemaVariableName(schemaName: string): string {
+  return `${toCamelCase(schemaName)}Schema`;
+}
+
+/**
+ * Generates a handler function name from method and resource.
+ * Examples:
+ * - ("get", "posts") → "getPostsHandler"
+ * - ("post", "posts-replies") → "postPostsRepliesHandler"
+ */
+export function getHandlerName(method: string, resourceName: string): string {
+  const camelResource = toCamelCase(resourceName);
+  return `${method}${toPascalCase(camelResource)}Handler`;
+}
+
+/**
+ * Generates a mapper function name for a specific purpose.
+ * Examples:
+ * - "collection" → "mapToCollectionItem"
+ * - "query" → "mapToQueryCondition"
+ */
+export function getMapperFunctionName(purpose: 'collection' | 'query'): string {
+  if (purpose === 'collection') {
+    return 'mapToCollectionItem';
+  }
+  return 'mapToQueryCondition';
+}

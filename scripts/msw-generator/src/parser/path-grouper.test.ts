@@ -48,14 +48,14 @@ describe('path-grouper', () => {
   });
 
   describe('pathToFileName', () => {
-    it('converts simple paths to file names', () => {
+    it('converts simple paths to camelCase file names', () => {
       expect(pathToFileName('/posts')).toBe('posts.ts');
       expect(pathToFileName('/posts')).toBe('posts.ts');
     });
 
-    it('removes parameters and uses kebab-case', () => {
-      expect(pathToFileName('/posts/:id/comments')).toBe('posts-comments.ts');
-      expect(pathToFileName('/posts/{id}/author')).toBe('posts-client.ts');
+    it('converts nested paths to camelCase file names', () => {
+      expect(pathToFileName('/posts/:id/comments')).toBe('postsComments.ts');
+      expect(pathToFileName('/posts/{id}/author')).toBe('postsAuthor.ts');
     });
   });
 });

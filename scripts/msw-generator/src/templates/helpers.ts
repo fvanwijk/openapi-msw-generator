@@ -59,26 +59,32 @@ export function formatPropertyValue(
   const indexSuffix = index !== undefined ? ` ${index}` : '';
   const indexParam = options?.indexParam || '_i';
 
-  // Handle enum values
-  if (options?.enum && options.enum.length > 0) {
-    const firstValue = options.enum[0];
-    return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
-  }
-
-  // Handle $ref (direct schema reference)
+  // Handle $ref (direct schema reference) - check this BEFORE inline enums
   if (options?.ref) {
+    // If this is a $ref to an enum, use the first enum value directly
+    if (options.enum && options.enum.length > 0) {
+      const firstValue = options.enum[0];
+      return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
+    }
     const factoryName = `create${toPascalCase(options.ref)}`;
-    // Enum $refs receive undefined as first argument, objects receive {}
-    const firstArg = type === 'enum' ? 'undefined' : '{}';
-    return `${factoryName}(${firstArg}, ${indexParam})`;
+    return `${factoryName}({}, ${indexParam})`;
   }
 
   // Handle array of $refs
   if (options?.isArray && options?.items) {
+    // If this is an array of $ref to enum, use first value in array
+    if (options.itemsIsEnum && options.enum && options.enum.length > 0) {
+      const firstValue = options.enum[0];
+      return `[${typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)}]`;
+    }
     const factoryName = `create${toPascalCase(options.items)}`;
-    // Enum $refs receive undefined as first argument, objects receive {}
-    const firstArg = options.itemsIsEnum ? 'undefined' : '{}';
-    return `[${factoryName}(${firstArg}, ${indexParam})]`;
+    return `[${factoryName}({}, ${indexParam})]`;
+  }
+
+  // Handle inline enum values (only if no $ref)
+  if (options?.enum && options.enum.length > 0) {
+    const firstValue = options.enum[0];
+    return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
   }
 
   switch (type) {

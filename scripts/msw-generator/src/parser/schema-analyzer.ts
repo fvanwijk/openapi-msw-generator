@@ -1,4 +1,5 @@
 import type { ParsedHandler, ParsedSchema, SchemaObject } from './types.js';
+import { normalizeSchemaName } from '../utils/string-utils.js';
 
 export interface SchemaDependency {
   name: string;
@@ -156,5 +157,6 @@ function collectDependencies(
 
 function extractRefName(ref: string): string | undefined {
   const parts = ref.split('/');
-  return parts[parts.length - 1];
+  const name = parts[parts.length - 1];
+  return normalizeSchemaName(name);
 }

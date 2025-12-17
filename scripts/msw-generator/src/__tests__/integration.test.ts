@@ -73,14 +73,14 @@ describe('Integration Tests', () => {
       expect(existsSync(join(generatedDir, 'handlers.ts'))).toBe(true);
       expect(existsSync(join(generatedDir, 'schemas.ts'))).toBe(true);
       expect(existsSync(join(generatedDir, 'posts.ts'))).toBe(true);
-      expect(existsSync(join(configDir, 'post.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'posts.ts'))).toBe(true);
 
       // Snapshot the complete generated handler file
       const handlersContent = readFileSync(join(generatedDir, 'posts.ts'), 'utf-8');
       expect(handlersContent).toMatchSnapshot('complete-crud-handlers');
 
       // Snapshot the config file
-      const configContent = readFileSync(join(configDir, 'post.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
       expect(configContent).toMatchSnapshot('complete-crud-config');
 
       // Snapshot the schemas file
@@ -109,7 +109,7 @@ describe('Integration Tests', () => {
       // Config file may be created for request schema - snapshot if exists
       const configDir = join(TEST_DIR, 'src/mocks/config');
       if (existsSync(configDir)) {
-        const configContent = readFileSync(join(configDir, 'notificationRequest.ts'), 'utf-8');
+        const configContent = readFileSync(join(configDir, 'notifications.ts'), 'utf-8');
         expect(configContent).toMatchSnapshot('post-only-config');
       }
     });
@@ -123,15 +123,15 @@ describe('Integration Tests', () => {
       const configDir = join(TEST_DIR, 'src/mocks/config');
 
       // Verify nested resource file was created
-      expect(existsSync(join(generatedDir, 'users-posts.ts'))).toBe(true);
-      expect(existsSync(join(configDir, 'post.ts'))).toBe(true);
+      expect(existsSync(join(generatedDir, 'usersPosts.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'usersPosts.ts'))).toBe(true);
 
       // Snapshot the handler file
-      const handlersContent = readFileSync(join(generatedDir, 'users-posts.ts'), 'utf-8');
+      const handlersContent = readFileSync(join(generatedDir, 'usersPosts.ts'), 'utf-8');
       expect(handlersContent).toMatchSnapshot('nested-resources-handlers');
 
       // Snapshot the config file
-      const configContent = readFileSync(join(configDir, 'post.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'usersPosts.ts'), 'utf-8');
       expect(configContent).toMatchSnapshot('nested-resources-config');
     });
   });
@@ -164,14 +164,14 @@ describe('Integration Tests', () => {
       const configDir = join(TEST_DIR, 'src/mocks/config');
 
       // Verify config file exists
-      expect(existsSync(join(configDir, 'post.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'posts.ts'))).toBe(true);
 
       // Snapshot the config file to verify enum and $ref handling
-      const configContent = readFileSync(join(configDir, 'post.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
       expect(configContent).toMatchSnapshot('refs-and-enums-config');
 
       // Verify the generated factory has:
-      // - status: 'draft' (enum $ref - uses direct value)
+      // - status: 'draft' (enum $ref - uses first value directly)
       // - author: createAuthor({}, i) ($ref to object)
       // - tags: [createTag({}, i)] (array of $refs to objects)
       // - priority: 'low' (inline enum)
@@ -360,7 +360,7 @@ describe('Integration Tests', () => {
       expect(existsSync(join(generatedDir, 'posts.ts'))).toBe(true);
 
       const configDir = join(TEST_DIR, 'src/mocks/config');
-      expect(existsSync(join(configDir, 'post.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'posts.ts'))).toBe(true);
 
       // Verify handler file contains expected content
       const handlerContent = readFileSync(join(generatedDir, 'posts.ts'), 'utf-8');
@@ -455,10 +455,10 @@ describe('Integration Tests', () => {
 
       // Verify nested resource file was created (generator creates in src/mocks/)
       const generatedDir = join(TEST_DIR, 'src/mocks/generated');
-      expect(existsSync(join(generatedDir, 'posts-comments.ts'))).toBe(true);
+      expect(existsSync(join(generatedDir, 'postsComments.ts'))).toBe(true);
 
       // Verify handler file contains path parameters
-      const handlerContent = readFileSync(join(generatedDir, 'posts-comments.ts'), 'utf-8');
+      const handlerContent = readFileSync(join(generatedDir, 'postsComments.ts'), 'utf-8');
       expect(handlerContent).toContain('mapToQueryCondition');
       expect(handlerContent).toContain('params');
     });

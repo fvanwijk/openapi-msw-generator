@@ -1,6 +1,10 @@
 import { generateImports, generateTypeParams, indent, joinLines } from './helpers.js';
 import type { HandlerFileModel, HandlerModel } from '../model/types.js';
-import { toCamelCase } from '../utils/string-utils.js';
+import {
+  getCollectionName,
+  getFactoryFunctionName,
+  getSchemaVariableName,
+} from '../utils/string-utils.js';
 
 export function generateHandler(handler: HandlerModel, collectionName?: string): string {
   const {
@@ -28,18 +32,30 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
 
   // Generate handler body
   let handlerBody: string;
+  let usesParams = false; // Track if params are actually used
 
   if (method === 'get') {
     if (useCollection && collectionName) {
-      if (hasParams) {
-        // GET by ID
+      if (hasParams && !isArray) {
+        // GET by ID (single item)
+        usesParams = true;
         handlerBody = `const item = ${collectionName}.findFirst((q) => q.where(mapToQueryCondition(params)));
   if (!item) {
     return new HttpResponse(null, { status: 404 });
   }
   return HttpResponse.json(item);`;
+      } else if (isArray) {
+        // GET collection (with or without filtering by params)
+        if (hasParams) {
+          usesParams = true;
+          handlerBody = `const items = ${collectionName}.findMany((q) => q.where(mapToQueryCondition(params)));
+  return HttpResponse.json(items);`;
+        } else {
+          handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
+  return HttpResponse.json(items);`;
+        }
       } else {
-        // GET all
+        // GET all (no params, not array - shouldn't happen but fallback)
         handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
   return HttpResponse.json(items);`;
       }
@@ -48,6 +64,9 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
     }
   } else if (method === 'post') {
     if (useCollection && collectionName && requestSchema) {
+      if (hasParams) {
+        usesParams = true;
+      }
       handlerBody = `const created = await ${collectionName}.create(mapToCollectionItem(body${
         hasParams ? ', params' : ''
       }));
@@ -57,6 +76,7 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
     }
   } else if (method === 'put' || method === 'patch') {
     if (useCollection && collectionName) {
+      usesParams = true;
       const assignmentLogic =
         method === 'put'
           ? `// eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -77,6 +97,7 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
     }
   } else if (method === 'delete') {
     if (useCollection && collectionName) {
+      usesParams = true;
       handlerBody = `const result = await ${collectionName}.delete((q) => q.where(mapToQueryCondition(params)));
   if (!result) {
     return new HttpResponse(null, { status: 404 });
@@ -93,9 +114,9 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
   const needsRequest =
     (method === 'post' || method === 'put' || method === 'patch') && requestSchema;
   let handlerParams = '';
-  if (hasParams && needsRequest) {
+  if (usesParams && needsRequest) {
     handlerParams = '{ params, request }';
-  } else if (hasParams) {
+  } else if (usesParams) {
     handlerParams = '{ params }';
   } else if (needsRequest) {
     handlerParams = '{ request }';
@@ -116,35 +137,41 @@ ${indent(handlerBody, 4)}
 export function generateHandlerFile(file: HandlerFileModel): string {
   const imports = generateImports(file.imports);
   const collectionName = file.collectionSchema
-    ? `${toCamelCase(file.collectionSchema)}Collection`
+    ? getCollectionName(file.collectionSchema)
     : undefined;
 
   // Generate collection creation and preseeding
   let collectionCode = '';
   if (file.collectionSchema && file.collectionSchemaModel) {
-    const schemaName = `${toCamelCase(file.collectionSchema)}Schema`;
-    const factoryName = `create${
-      toCamelCase(file.collectionSchema).charAt(0).toUpperCase() +
-      toCamelCase(file.collectionSchema).slice(1)
-    }`;
+    const schemaName = getSchemaVariableName(file.collectionSchema);
+    const factoryName = getFactoryFunctionName(file.collectionSchema);
 
     // Start with empty line, then collection creation and preseeding as one block
-    collectionCode = `\nconst ${collectionName} = new Collection({ schema: ${schemaName} });`;
+    collectionCode = `\nexport const ${collectionName} = new Collection({ schema: ${schemaName} });`;
 
-    // Check if schema has an id property
-    const idProperty = file.collectionSchemaModel.properties?.['id'];
-    let factoryCall = `${factoryName}({}, i)`;
+    // Determine factory call based on schema type
+    const isBinary = file.collectionSchemaModel.type === 'binary';
+    let factoryCall: string;
 
-    if (idProperty) {
-      const idType = idProperty.type;
-      if (idType === 'string') {
-        factoryCall = `${factoryName}({ id: String(i + 1) }, i)`;
-      } else if (idType === 'number' || idType === 'integer') {
-        factoryCall = `${factoryName}({ id: i + 1 }, i)`;
+    if (isBinary) {
+      // Binary schemas don't take object overrides
+      factoryCall = `${factoryName}(undefined, i)`;
+    } else {
+      // Check if schema has an id property for object types
+      const idProperty = file.collectionSchemaModel.properties?.['id'];
+      factoryCall = `${factoryName}({}, i)`;
+
+      if (idProperty) {
+        const idType = idProperty.type;
+        if (idType === 'string') {
+          factoryCall = `${factoryName}({ id: String(i + 1) }, i)`;
+        } else if (idType === 'number' || idType === 'integer') {
+          factoryCall = `${factoryName}({ id: i + 1 }, i)`;
+        }
       }
     }
 
-    collectionCode += `\n${collectionName}.createMany(3, (i) => ${factoryCall});\n`;
+    collectionCode += `\nawait ${collectionName}.createMany(3, (i) => ${factoryCall});\n`;
   }
 
   const handlers = file.handlers

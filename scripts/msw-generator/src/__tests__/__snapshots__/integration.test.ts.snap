@@ -2,6 +2,7 @@
 
 exports[`Integration Tests > Complete CRUD Operations > generates complete handler file with all HTTP verbs > complete-crud-config 1`] = `
 "import type { Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
+import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 
 export function createPost(overrides?: Partial<Post>, _i?: number): Post {
@@ -14,18 +15,18 @@ export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
 
-export function mapToQueryCondition(params: { id: string }): Condition<Post> {
+export function mapToQueryCondition(params: PathParams): Condition<Post> {
   return {
-    id: params.id,
+    id: (Array.isArray(params.id) ? params.id[0] : params.id),
   };
 }"
 `;
@@ -35,7 +36,11 @@ exports[`Integration Tests > Complete CRUD Operations > generates complete handl
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { postSchema } from './schemas.ts';
-import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/post.ts';
+import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/posts.ts';
+
+export const postCollection = new Collection({ schema: postSchema });
+await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
+
 export const getPostsHandler = http.get<never, never, Post[]>(
   '*/posts',
   async () => {
@@ -161,6 +166,7 @@ export const postSchema = createSchema<Post>();"
 
 exports[`Integration Tests > Nested Resources > generates handlers for nested resource paths > nested-resources-config 1`] = `
 "import type { Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
+import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 
 export function createPost(overrides?: Partial<Post>, _i?: number): Post {
@@ -172,19 +178,18 @@ export function createPost(overrides?: Partial<Post>, _i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
 
-export function mapToQueryCondition(params: { userId: string; postId: string }): Condition<Post> {
+export function mapToQueryCondition(params: PathParams): Condition<Post> {
   return {
-    userId: Number(params.userId),
-    postId: params.postId,
+    userId: Number((Array.isArray(params.userId) ? params.userId[0] : params.userId)),
   };
 }"
 `;
@@ -194,15 +199,16 @@ exports[`Integration Tests > Nested Resources > generates handlers for nested re
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { postSchema } from './schemas.ts';
-import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/post.ts';
-export const getUsersPostHandler = http.get<{ userId: string }, never, Post[]>(
+import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/usersPosts.ts';
+
+export const postCollection = new Collection({ schema: postSchema });
+await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
+
+export const getUsersPostsHandler = http.get<{ userId: string }, never, Post[]>(
   '*/users/:userId/posts',
   async ({ params }) => {
-    const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-      if (!item) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return HttpResponse.json(item);
+    const items = postCollection.findMany((q) => q.where(mapToQueryCondition(params)));
+      return HttpResponse.json(items);
   }
 );
 
@@ -238,7 +244,7 @@ export const deleteUsersPostHandler = http.delete<{ userId: string; postId: stri
 );
 
 export const usersPostsHandlers = [
-  getUsersPostHandler,
+  getUsersPostsHandler,
   postUsersPostHandler,
   getUsersPostHandler,
   deleteUsersPostHandler,
@@ -288,6 +294,7 @@ export function createSchema<T>() {
 
 exports[`Integration Tests > POST-only Endpoints > generates handler for POST endpoint with no response schema > post-only-config 1`] = `
 "import type { NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
+import type { PathParams } from 'msw';
 
 export function createNotificationRequest(overrides?: Partial<NotificationRequest>, _i?: number): NotificationRequest {
   return {
@@ -298,10 +305,10 @@ export function createNotificationRequest(overrides?: Partial<NotificationReques
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<NotificationRequest>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): NotificationRequest {
+export function mapToCollectionItem<TBody = Partial<NotificationRequest>>(
+  body: TBody,
+  _params?: PathParams,
+): NotificationRequest {
   return createNotificationRequest(body as Partial<NotificationRequest>);
   // Customize this function to merge path params into the collection item:
   // return createNotificationRequest({ ...body, id: params?.id });
@@ -313,7 +320,11 @@ exports[`Integration Tests > POST-only Endpoints > generates handler for POST en
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { notificationRequestSchema } from './schemas.ts';
-import { mapToCollectionItem, createNotificationRequest } from '../config/notificationRequest.ts';
+import { mapToCollectionItem, createNotificationRequest } from '../config/notifications.ts';
+
+export const notificationRequestCollection = new Collection({ schema: notificationRequestSchema });
+await notificationRequestCollection.createMany(3, (i) => createNotificationRequest({}, i));
+
 export const postNotificationsHandler = http.post<never, NotificationRequest, never>(
   '*/notifications',
   async ({ request }) => {
@@ -330,10 +341,9 @@ export const notificationsHandlers = [
 
 exports[`Integration Tests > Schema References and Enums > generates factories with proper enum and $ref handling > refs-and-enums-config 1`] = `
 "import type { Author, Post, PostStatus, Tag } from '../../../../src/__tests__/fixtures/refs-and-enums-types.ts';
+import type { PathParams } from 'msw';
 
-export function createPostStatus(overrides?: PostStatus, _i?: number): PostStatus {
-  return overrides ?? 'draft';
-}
+
 
 export function createAuthor(overrides?: Partial<Author>, _i?: number): Author {
   return {
@@ -363,10 +373,10 @@ export function createPost(overrides?: Partial<Post>, i?: number): Post {
   };
 }
 
-export function mapToCollectionItem<
-  TBody = Partial<Post>,
-  TParams extends Record<string, string> = Record<string, string>,
->(body: TBody, _params?: TParams): Post {
+export function mapToCollectionItem<TBody = Partial<Post>>(
+  body: TBody,
+  _params?: PathParams,
+): Post {
   return createPost(body as Partial<Post>);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });

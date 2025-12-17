@@ -117,6 +117,10 @@ describe('templates/config', () => {
         dependencies: [],
         name: 'post',
         needsConfig: true,
+        properties: {
+          id: { name: 'id', required: true, type: 'string' },
+          title: { name: 'title', required: true, type: 'string' },
+        },
         tsType: 'Post',
         type: 'object',
         usageCount: 1,
@@ -133,6 +137,9 @@ describe('templates/config', () => {
         dependencies: [],
         name: 'post',
         needsConfig: true,
+        properties: {
+          count: { name: 'count', required: false, type: 'number' },
+        },
         tsType: 'Post',
         type: 'object',
         usageCount: 1,
@@ -149,6 +156,11 @@ describe('templates/config', () => {
         dependencies: [],
         name: 'comment',
         needsConfig: true,
+        properties: {
+          commentId: { name: 'commentId', required: true, type: 'number' },
+          postId: { name: 'postId', required: true, type: 'string' },
+          text: { name: 'text', required: true, type: 'string' },
+        },
         tsType: 'Comment',
         type: 'object',
         usageCount: 1,
@@ -176,6 +188,52 @@ describe('templates/config', () => {
       const result = generateConverter(schema, []);
 
       expect(result).toBe('');
+    });
+
+    it('returns empty object when params do not match schema properties', () => {
+      const schema: SchemaModel = {
+        category: 'request',
+        dependencies: [],
+        name: 'post',
+        needsConfig: true,
+        properties: {
+          body: { name: 'body', required: false, type: 'string' },
+          title: { name: 'title', required: true, type: 'string' },
+        },
+        tsType: 'Post',
+        type: 'object',
+        usageCount: 1,
+      };
+
+      const result = generateConverter(schema, [{ name: 'userId', type: 'string' }]);
+
+      expect(result).toContain('return {};');
+      expect(result).toContain('_params: PathParams');
+      expect(result).toContain('mapToQueryCondition');
+    });
+
+    it('only maps params that exist in schema properties', () => {
+      const schema: SchemaModel = {
+        category: 'request',
+        dependencies: [],
+        name: 'comment',
+        needsConfig: true,
+        properties: {
+          postId: { name: 'postId', required: true, type: 'string' },
+          text: { name: 'text', required: true, type: 'string' },
+        },
+        tsType: 'Comment',
+        type: 'object',
+        usageCount: 1,
+      };
+
+      const result = generateConverter(schema, [
+        { name: 'postId', type: 'string' },
+        { name: 'userId', type: 'string' },
+      ]);
+
+      expect(result).toContain('Array.isArray(params.postId) ? params.postId[0] : params.postId');
+      expect(result).not.toContain('userId');
     });
   });
 

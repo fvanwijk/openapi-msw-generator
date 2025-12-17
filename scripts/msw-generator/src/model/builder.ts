@@ -16,7 +16,67 @@ import type { ResolvedConfig } from '../config/types.js';
 import type { PathGroup } from '../parser/path-grouper.js';
 import type { SchemaAnalysis } from '../parser/schema-analyzer.js';
 import type { ParsedSchema, SchemaObject } from '../parser/types.js';
-import { convertPathParams, toCamelCase, toPascalCase } from '../utils/string-utils.js';
+import {
+  convertPathParams,
+  getConfigFileName,
+  getFactoryFunctionName,
+  getHandlerName,
+  getSchemaVariableName,
+  normalizeSchemaName,
+  toPascalCase,
+} from '../utils/string-utils.js';
+
+/**
+ * Recursively resolve the non-null type from a property schema.
+ * Handles cases like:
+ * - { type: ["null", "number"] }
+ * - { oneOf: [{ type: "null" }, { type: "boolean" }] }
+ * - { oneOf: [{ type: "null" }, { $ref: "..." }] }
+ */
+function resolveNonNullType(
+  prop: SchemaObject,
+  schemas: Map<string, ParsedSchema>,
+): { type: string; format?: string; ref?: string } {
+  // Handle type arrays like ["null", "number"]
+  if (Array.isArray(prop.type)) {
+    const nonNullType = prop.type.find((t: string) => t !== 'null');
+    if (nonNullType) {
+      return { format: prop.format, type: nonNullType };
+    }
+  }
+
+  // Handle oneOf unions
+  if (prop.oneOf && Array.isArray(prop.oneOf)) {
+    for (const item of prop.oneOf) {
+      const schema = item as SchemaObject;
+
+      // Skip null types
+      if (schema.type === 'null') continue;
+
+      // If it has a $ref, resolve it
+      if (schema.$ref) {
+        const refName = normalizeSchemaName(schema.$ref.split('/').pop() || '');
+        return { ref: refName, type: 'object' };
+      }
+
+      // If it has a primitive type, use it
+      if (schema.type && schema.type !== 'null') {
+        return {
+          format: schema.format,
+          type: Array.isArray(schema.type) ? schema.type[0] : schema.type,
+        };
+      }
+
+      // Recursively resolve nested oneOf
+      if (schema.oneOf) {
+        return resolveNonNullType(schema, schemas);
+      }
+    }
+  }
+
+  // Default fallback
+  return { format: prop.format, type: prop.type || 'string' };
+}
 
 export function buildGenerationModel(
   config: ResolvedConfig,
@@ -78,16 +138,54 @@ function buildSchemaModels(
     if (schema.properties) {
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
         const prop = propSchema as SchemaObject;
+
+        // Resolve the actual type by recursively traversing oneOf/type arrays
+        const resolvedType = resolveNonNullType(prop, schemas);
+
         const property: PropertyModel = {
-          format: prop.format,
+          format: resolvedType.format || prop.format,
           name: propName,
           required: schema.required?.includes(propName) || false,
-          type: prop.type || 'string',
+          type: resolvedType.type || prop.type || 'string',
         };
+
+        // If we found a ref during resolution, use it
+        if (resolvedType.ref) {
+          property.ref = resolvedType.ref;
+          property.type = resolvedType.type;
+
+          // Check if the referenced schema is an enum
+          const refSchema = schemas.get(resolvedType.ref);
+          if (refSchema?.schema.enum) {
+            property.enum = refSchema.schema.enum;
+            property.type = 'enum';
+          }
+        }
+
+        // Handle oneOf unions (e.g., { oneOf: [{ type: "null" }, { $ref: "..." }] })
+        if (!resolvedType.ref && prop.oneOf && Array.isArray(prop.oneOf)) {
+          // Find first non-null schema in the union
+          const nonNullSchema = prop.oneOf.find((item: any) => {
+            return item.type !== 'null' && item.$ref;
+          });
+
+          if (nonNullSchema && nonNullSchema.$ref) {
+            const refName = normalizeSchemaName(nonNullSchema.$ref.split('/').pop() || '');
+            property.ref = refName;
+            property.type = 'object';
+
+            // Check if the referenced schema is an enum
+            const refSchema = schemas.get(refName);
+            if (refSchema?.schema.enum) {
+              property.enum = refSchema.schema.enum;
+              property.type = 'enum';
+            }
+          }
+        }
 
         // Handle $ref (direct schema reference)
         if (prop.$ref) {
-          const refName = prop.$ref.split('/').pop() || '';
+          const refName = normalizeSchemaName(prop.$ref.split('/').pop() || '');
           property.ref = refName;
           property.type = 'object';
 
@@ -106,7 +204,7 @@ function buildSchemaModels(
 
           // Array of $ref
           if (items.$ref) {
-            const refName = items.$ref.split('/').pop() || '';
+            const refName = normalizeSchemaName(items.$ref.split('/').pop() || '');
             property.items = refName;
             property.type = 'array';
 
@@ -155,10 +253,12 @@ function buildPathGroupModels(
       // Prepend baseUrl (defaults to '*')
       const mswPath = config.baseUrl + convertedPath;
 
-      // Use singular name for item routes (with path params)
+      // Use plural name for collection GET (array responses), singular for item routes
       const hasParams = handler.pathParams.length > 0;
-      const resourceName = hasParams ? group.identifier.replace(/s$/, '') : group.identifier;
-      const handlerName = `${handler.method}${toPascalCase(resourceName)}Handler`;
+      const isCollectionGet = handler.method === 'get' && handler.isArray;
+      const resourceName =
+        hasParams && !isCollectionGet ? group.identifier.replace(/s$/, '') : group.identifier;
+      const handlerName = getHandlerName(handler.method, resourceName);
 
       // Determine if handler should use collection
       const useCollection =
@@ -182,14 +282,15 @@ function buildPathGroupModels(
     });
 
     // Determine primary schema (for collection)
+    // Prefer GET response schema, fallback to POST request schema
     let primarySchema: string | undefined;
-    const postHandler = handlers.find((h) => h.method === 'post');
     const getHandler = handlers.find((h) => h.method === 'get');
+    const postHandler = handlers.find((h) => h.method === 'post');
 
-    if (postHandler?.requestSchema) {
-      primarySchema = postHandler.requestSchema;
-    } else if (getHandler?.responseSchema) {
+    if (getHandler?.responseSchema) {
       primarySchema = getHandler.responseSchema;
+    } else if (postHandler?.requestSchema) {
+      primarySchema = postHandler.requestSchema;
     }
 
     // Collect all path params
@@ -224,7 +325,7 @@ function buildHandlerFiles(
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
 ): HandlerFileModel[] {
-  return pathGroups.map((group) => {
+  const handlerFiles = pathGroups.map((group) => {
     const filePath = `src/mocks/generated/${group.fileName}`;
     const imports: Import[] = [];
 
@@ -253,7 +354,7 @@ function buildHandlerFiles(
       imports.push({ from: '@msw/data', named: ['Collection'] });
       imports.push({
         from: './schemas.ts',
-        named: [`${toCamelCase(group.primarySchema)}Schema`],
+        named: [getSchemaVariableName(group.primarySchema)],
       });
 
       // Combine mapToCollectionItem and mapToQueryCondition into one import
@@ -262,18 +363,16 @@ function buildHandlerFiles(
         configImports.push('mapToQueryCondition');
       }
       // Add factory function import for preseeding
-      configImports.push(`create${toPascalCase(group.primarySchema)}`);
+      configImports.push(getFactoryFunctionName(group.primarySchema));
       imports.push({
-        from: `../config/${toCamelCase(group.primarySchema)}.ts`,
+        from: `../config/${group.identifier}.ts`,
         named: configImports,
       });
     }
 
     return {
       collectionSchema: group.primarySchema,
-      collectionSchemaModel: group.primarySchema
-        ? schemas.get(group.primarySchema.toLowerCase())
-        : undefined,
+      collectionSchemaModel: group.primarySchema ? schemas.get(group.primarySchema) : undefined,
       fileName: group.fileName,
       filePath,
       handlers: group.handlers,
@@ -281,6 +380,8 @@ function buildHandlerFiles(
       pathGroup: group,
     };
   });
+
+  return handlerFiles;
 }
 
 function buildConfigFiles(
@@ -291,10 +392,19 @@ function buildConfigFiles(
 ): ConfigFileModel[] {
   const files: ConfigFileModel[] = [];
 
-  for (const [_name, schema] of schemas) {
-    if (!schema.needsConfig) continue;
+  // Build config files based on path groups
+  for (const pathGroup of pathGroupModels) {
+    if (!pathGroup.primarySchema) continue;
 
-    const filePath = `src/mocks/config/${toCamelCase(schema.name)}.ts`;
+    const schema = schemas.get(pathGroup.primarySchema);
+    if (!schema || !schema.needsConfig) continue;
+
+    // Skip shared schemas - they go in shared.ts only
+    if (analysis.sharedSchemas.has(schema.name)) continue;
+
+    // Use the path group identifier for the file name
+    const fileName = getConfigFileName(pathGroup.identifier);
+    const filePath = `src/mocks/config/${fileName}`;
 
     // Determine inline dependencies (used only once)
     const inlineDependencies: SchemaModel[] = [];
@@ -322,9 +432,15 @@ function buildConfigFiles(
       named: typeNames.sort(),
     });
 
-    // Import Condition type from @msw/data if needed for mapToQueryCondition
-    const pathGroup = pathGroupModels.find((g) => g.primarySchema === toPascalCase(schema.name));
-    if (pathGroup && pathGroup.needsMapToQuery) {
+    // Import PathParams type for mapToCollectionItem (always generated)
+    imports.push({
+      from: 'msw',
+      isType: true,
+      named: ['PathParams'],
+    });
+
+    // Import Condition type if mapToQueryCondition is generated
+    if (pathGroup.pathParams.length > 0) {
       imports.push({
         from: '@msw/data',
         isType: true,
@@ -337,12 +453,12 @@ function buildConfigFiles(
     if (sharedDeps.length > 0) {
       imports.push({
         from: './shared.ts',
-        named: sharedDeps.map((d) => `create${d}`),
+        named: sharedDeps.map((d) => getFactoryFunctionName(d)),
       });
     }
 
     files.push({
-      fileName: `${toCamelCase(schema.name)}.ts`,
+      fileName,
       filePath,
       imports,
       inlineDependencies,
@@ -352,27 +468,44 @@ function buildConfigFiles(
 
   // Add shared.ts if there are shared schemas
   if (analysis.sharedSchemas.size > 0) {
-    const sharedImports: Import[] = [];
-    const sharedTypes = Array.from(analysis.sharedSchemas);
+    const sharedSchemaModels = Array.from(analysis.sharedSchemas)
+      .map((name) => schemas.get(name)!)
+      .filter(Boolean);
 
+    const sharedImports: Import[] = [];
+
+    // Calculate relative path from config file to types file
+    const fromDir = path.dirname('src/mocks/config/shared.ts');
+    const relativePath = path.relative(fromDir, config.tsTypesPath);
+
+    // Import all shared types
+    const sharedTypes = sharedSchemaModels.map((s) => s.tsType).sort();
     if (sharedTypes.length > 0) {
       sharedImports.push({
-        from: config.tsTypesPath,
-        named: ['type', ...sharedTypes],
+        from: relativePath,
+        isType: true,
+        named: sharedTypes,
       });
     }
 
-    const sharedSchemas = Array.from(analysis.sharedSchemas)
-      .map((name) => schemas.get(name)!)
-      .filter(Boolean);
+    // Collect all dependencies of shared schemas that are also shared
+    // (for cross-references between shared schemas)
+    const sharedDepsNeeded = new Set<string>();
+    for (const schema of sharedSchemaModels) {
+      for (const dep of schema.dependencies) {
+        if (analysis.sharedSchemas.has(dep) && dep !== schema.name) {
+          sharedDepsNeeded.add(dep);
+        }
+      }
+    }
 
     files.push({
       fileName: 'shared.ts',
       filePath: 'src/mocks/config/shared.ts',
-      // Just for structure, will generate all
       imports: sharedImports,
       inlineDependencies: [],
-      schema: sharedSchemas[0],
+      schema: sharedSchemaModels[0], // Required by interface, but not used for shared.ts
+      sharedSchemas: sharedSchemaModels, // All shared schemas
     });
   }
 

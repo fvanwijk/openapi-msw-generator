@@ -112,22 +112,28 @@ describe('templates/helpers', () => {
       expect(formatPropertyValue('comment', 'object', undefined, { ref: 'Comment' })).toBe(
         'createComment({}, _i)',
       );
-      expect(formatPropertyValue('status', 'enum', undefined, { ref: 'Status' })).toBe(
-        'createStatus(undefined, _i)',
-      );
+      // For $ref to enum, expect the first value directly
+      expect(
+        formatPropertyValue('status', 'enum', undefined, {
+          enum: ['draft', 'published'],
+          ref: 'Status',
+        }),
+      ).toBe("'draft'");
     });
 
     it('formats array of $ref properties', () => {
       expect(formatPropertyValue('tags', 'array', undefined, { isArray: true, items: 'Tag' })).toBe(
         '[createTag({}, _i)]',
       );
+      // For array of $ref to enum, expect array with first value
       expect(
         formatPropertyValue('statuses', 'array', undefined, {
+          enum: ['draft', 'published'],
           isArray: true,
           items: 'Status',
           itemsIsEnum: true,
         }),
-      ).toBe('[createStatus(undefined, _i)]');
+      ).toBe("['draft']");
     });
   });
 

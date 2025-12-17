@@ -3,6 +3,13 @@ import { describe, expect, it } from 'vitest';
 import {
   convertPathParams,
   extractPathParams,
+  getCollectionName,
+  getConfigFileName,
+  getFactoryFunctionName,
+  getHandlerName,
+  getMapperFunctionName,
+  getSchemaVariableName,
+  normalizeSchemaName,
   toCamelCase,
   toKebabCase,
   toPascalCase,
@@ -70,6 +77,75 @@ describe('string-utils', () => {
 
     it('returns empty array for paths without parameters', () => {
       expect(extractPathParams('/posts')).toEqual([]);
+    });
+  });
+
+  describe('normalizeSchemaName', () => {
+    it('removes periods from schema names', () => {
+      expect(normalizeSchemaName('Api.Posts.Replies.GetById.Response')).toBe(
+        'ApiPostsRepliesGetByIdResponse',
+      );
+      expect(normalizeSchemaName('user.profile')).toBe('userprofile');
+    });
+
+    it('returns unchanged name if no periods', () => {
+      expect(normalizeSchemaName('Post')).toBe('Post');
+      expect(normalizeSchemaName('UserProfile')).toBe('UserProfile');
+    });
+  });
+
+  describe('getConfigFileName', () => {
+    it('adds .ts extension to camelCase identifiers', () => {
+      expect(getConfigFileName('posts')).toBe('posts.ts');
+      expect(getConfigFileName('postsReplies')).toBe('postsReplies.ts');
+      expect(getConfigFileName('usersPostsCommentAttachment')).toBe(
+        'usersPostsCommentAttachment.ts',
+      );
+    });
+  });
+
+  describe('getFactoryFunctionName', () => {
+    it('generates factory function names', () => {
+      expect(getFactoryFunctionName('Post')).toBe('createPost');
+      expect(getFactoryFunctionName('post')).toBe('createPost');
+      expect(getFactoryFunctionName('ApiPostsGetResponse')).toBe(
+        'createApiPostsGetResponse',
+      );
+    });
+  });
+
+  describe('getCollectionName', () => {
+    it('generates collection variable names', () => {
+      expect(getCollectionName('Post')).toBe('postCollection');
+      expect(getCollectionName('post')).toBe('postCollection');
+      expect(getCollectionName('ApiPostsGetResponse')).toBe(
+        'apiPostsGetResponseCollection',
+      );
+    });
+  });
+
+  describe('getSchemaVariableName', () => {
+    it('generates schema variable names', () => {
+      expect(getSchemaVariableName('Post')).toBe('postSchema');
+      expect(getSchemaVariableName('post')).toBe('postSchema');
+      expect(getSchemaVariableName('ApiPostsGetResponse')).toBe(
+        'apiPostsGetResponseSchema',
+      );
+    });
+  });
+
+  describe('getHandlerName', () => {
+    it('generates handler function names', () => {
+      expect(getHandlerName('get', 'posts')).toBe('getPostsHandler');
+      expect(getHandlerName('post', 'posts')).toBe('postPostsHandler');
+      expect(getHandlerName('get', 'posts-replies')).toBe('getPostsRepliesHandler');
+    });
+  });
+
+  describe('getMapperFunctionName', () => {
+    it('generates mapper function names', () => {
+      expect(getMapperFunctionName('collection')).toBe('mapToCollectionItem');
+      expect(getMapperFunctionName('query')).toBe('mapToQueryCondition');
     });
   });
 });
