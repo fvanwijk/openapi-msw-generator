@@ -17,21 +17,13 @@ import {
 
 describe('string-utils', () => {
   describe('toCamelCase', () => {
-    it('converts kebab-case to camelCase', () => {
+    it('converts to camelCase', () => {
       expect(toCamelCase('hello-world')).toBe('helloWorld');
       expect(toCamelCase('my-api-key')).toBe('myApiKey');
-    });
-
-    it('converts snake_case to camelCase', () => {
-      expect(toCamelCase('foo_bar')).toBe('fooBar');
-    });
-
-    it('handles already camelCase strings', () => {
-      expect(toCamelCase('alreadyCamel')).toBe('alreadyCamel');
-    });
-
-    it('handles PascalCase strings', () => {
-      expect(toCamelCase('PascalCase')).toBe('pascalCase');
+      expect(toCamelCase('my.api.key')).toBe('myApiKey');
+      expect(toCamelCase('My.Api.Key')).toBe('myApiKey');
+      expect(toCamelCase('MyApiKey')).toBe('myApiKey');
+      expect(toCamelCase('myApiKey')).toBe('myApiKey');
     });
   });
 
@@ -81,16 +73,12 @@ describe('string-utils', () => {
   });
 
   describe('normalizeSchemaName', () => {
-    it('removes periods from schema names', () => {
-      expect(normalizeSchemaName('Api.Posts.Replies.GetById.Response')).toBe(
-        'ApiPostsRepliesGetByIdResponse',
-      );
-      expect(normalizeSchemaName('user.profile')).toBe('userprofile');
-    });
-
-    it('returns unchanged name if no periods', () => {
+    it('Converts to PascalCase', () => {
       expect(normalizeSchemaName('Post')).toBe('Post');
-      expect(normalizeSchemaName('UserProfile')).toBe('UserProfile');
+      expect(normalizeSchemaName('User.Profile')).toBe('UserProfile');
+      expect(normalizeSchemaName('user.profile')).toBe('UserProfile');
+      expect(normalizeSchemaName('user-profile')).toBe('UserProfile');
+      expect(normalizeSchemaName('userProfile')).toBe('UserProfile');
     });
   });
 

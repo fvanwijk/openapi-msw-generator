@@ -1,7 +1,6 @@
 import { readFileSync } from 'fs';
 import { resolve } from 'path';
 
-import { normalizeSchemaName } from '../utils/string-utils.js';
 import type {
   OpenAPISpec,
   ParseResult,
@@ -11,6 +10,7 @@ import type {
   ReferenceObject,
   SchemaObject,
 } from './types.js';
+import { normalizeSchemaName } from '../utils/string-utils.js';
 
 export function parseOpenAPISpec(path: string): OpenAPISpec {
   const resolvedPath = resolve(process.cwd(), path);

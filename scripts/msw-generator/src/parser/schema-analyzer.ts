@@ -82,7 +82,7 @@ export function analyzeSchemas(
       dep.needsConfig = true;
     } else if (postOnlySchemas.has(name)) {
       dep.category = 'request';
-      dep.needsConfig = true; // POST schemas need config for collection
+      dep.needsConfig = true; // POST-only request schemas need config for collection
     } else if (requestSchemas.has(name)) {
       dep.category = 'request';
       dep.needsConfig = false; // Non-POST request schemas don't need config

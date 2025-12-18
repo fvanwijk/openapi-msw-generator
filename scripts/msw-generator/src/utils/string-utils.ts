@@ -6,8 +6,9 @@
  * - "my-api-key" → "myApiKey"
  */
 export function toCamelCase(str: string): string {
+  // Replace all non-alphanumeric (including dots, dashes, underscores, spaces) with a separator, then camelize
   return str
-    .replace(/[-_\s]+(.)?/g, (_, char) => (char ? char.toUpperCase() : ''))
+    .replace(/[^a-zA-Z0-9]+(.)/g, (_, char) => (char ? char.toUpperCase() : ''))
     .replace(/^[A-Z]/, (char) => char.toLowerCase());
 }
 
@@ -63,10 +64,10 @@ export function extractPathParams(path: string): string[] {
  * Removes periods to create a clean PascalCase name.
  * Examples:
  * - "Api.Posts.Replies.GetById.Response" → "ApiPostsRepliesGetByIdResponse"
- * - "user.profile" → "userprofile"
+ * - "user.profile" → "UserProfile"
  */
 export function normalizeSchemaName(name: string): string {
-  return name.replace(/\./g, '');
+  return toPascalCase(name);
 }
 
 /**
