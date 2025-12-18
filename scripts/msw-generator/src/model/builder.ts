@@ -29,20 +29,18 @@ import {
 /**
  * Recursively resolve the non-null type from a property schema.
  * Handles cases like:
- * - { type: ["null", "number"] }
  * - { oneOf: [{ type: "null" }, { type: "boolean" }] }
  * - { oneOf: [{ type: "null" }, { $ref: "..." }] }
  */
-function resolveNonNullType(
+export function resolveNonNullType(
   prop: SchemaObject,
   schemas: Map<string, ParsedSchema>,
 ): { type: string; format?: string; ref?: string } {
-  // Handle type arrays like ["null", "number"]
+  // Treat type: ["null", ...] as oneOf: [ {type: "null"}, ... ]
   if (Array.isArray(prop.type)) {
-    const nonNullType = prop.type.find((t: string) => t !== 'null');
-    if (nonNullType) {
-      return { format: prop.format, type: nonNullType };
-    }
+    // Convert to oneOf and recurse
+    const oneOf = prop.type.map((t) => ({ type: t }));
+    return resolveNonNullType({ ...prop, oneOf, type: undefined }, schemas);
   }
 
   // Handle oneOf unions
@@ -56,22 +54,31 @@ function resolveNonNullType(
       // If it has a $ref, resolve it
       if (schema.$ref) {
         const refName = normalizeSchemaName(schema.$ref.split('/').pop() || '');
+        // Look up the referenced schema to check if it's an enum
+        const refSchema = schemas.get(refName)?.schema;
+
+        if (refSchema && Array.isArray(refSchema.enum)) {
+          return { ref: refName, type: 'enum' };
+        }
         return { ref: refName, type: 'object' };
       }
 
       // If it has a primitive type, use it
-      if (schema.type && schema.type !== 'null') {
+      if (schema.type && schema.type !== 'null' && !Array.isArray(schema.type)) {
         return {
           format: schema.format,
-          type: Array.isArray(schema.type) ? schema.type[0] : schema.type,
+          type: schema.type,
         };
       }
 
-      // Recursively resolve nested oneOf
-      if (schema.oneOf) {
+      // Recursively resolve nested oneOf or type array
+      if (schema.oneOf || Array.isArray(schema.type)) {
         return resolveNonNullType(schema, schemas);
       }
     }
+
+    // No non-null types in oneOf
+    return { type: 'null' };
   }
 
   // Default fallback
@@ -109,7 +116,7 @@ export function buildGenerationModel(
   };
 }
 
-function buildSchemaModels(
+export function buildSchemaModels(
   schemas: Map<string, ParsedSchema>,
   analysis: SchemaAnalysis,
 ): Map<string, SchemaModel> {
@@ -117,19 +124,22 @@ function buildSchemaModels(
 
   for (const [name, parsed] of schemas) {
     if (!analysis.usedSchemas.has(name)) continue;
-
     const dep = analysis.dependencies.get(name)!;
     const schema = parsed.schema;
 
+    const schemaType = Array.isArray(schema.type)
+      ? schema.type.find((t) => t !== 'null')
+      : schema.type;
+
     // Determine schema type
     let type: SchemaModel['type'] = 'object';
-    if (schema.type === 'array') {
+    if (schemaType === 'array') {
       type = 'array';
-    } else if (schema.type === 'string' && schema.format === 'binary') {
+    } else if (schemaType === 'string' && schema.format === 'binary') {
       type = 'binary';
     } else if (schema.enum) {
       type = 'enum';
-    } else if (schema.type && schema.type !== 'object') {
+    } else if (schemaType && schemaType !== 'object') {
       type = 'primitive';
     }
 
@@ -138,6 +148,8 @@ function buildSchemaModels(
     if (schema.properties) {
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
         const prop = propSchema as SchemaObject;
+        // Pick the first non-null type
+        const propType = Array.isArray(prop.type) ? prop.type.find((t) => t !== 'null') : prop.type;
 
         // Resolve the actual type by recursively traversing oneOf/type arrays
         const resolvedType = resolveNonNullType(prop, schemas);
@@ -146,19 +158,27 @@ function buildSchemaModels(
           format: resolvedType.format || prop.format,
           name: propName,
           required: schema.required?.includes(propName) || false,
-          type: resolvedType.type || prop.type || 'string',
+          type: resolvedType.type || propType || 'string',
         };
 
         // If we found a ref during resolution, use it
         if (resolvedType.ref) {
           property.ref = resolvedType.ref;
-          property.type = resolvedType.type;
-
-          // Check if the referenced schema is an enum
-          const refSchema = schemas.get(resolvedType.ref);
-          if (refSchema?.schema.enum) {
-            property.enum = refSchema.schema.enum;
+          // Only override type if not already enum
+          if (resolvedType.type === 'enum') {
             property.type = 'enum';
+            const refSchema = schemas.get(resolvedType.ref);
+            if (refSchema?.schema.enum) {
+              property.enum = refSchema.schema.enum;
+            }
+          } else {
+            property.type = resolvedType.type;
+            // Check if the referenced schema is an enum
+            const refSchema = schemas.get(resolvedType.ref);
+            if (refSchema?.schema.enum) {
+              property.enum = refSchema.schema.enum;
+              property.type = 'enum';
+            }
           }
         }
 
@@ -172,13 +192,13 @@ function buildSchemaModels(
           if (nonNullSchema && nonNullSchema.$ref) {
             const refName = normalizeSchemaName(nonNullSchema.$ref.split('/').pop() || '');
             property.ref = refName;
-            property.type = 'object';
-
             // Check if the referenced schema is an enum
             const refSchema = schemas.get(refName);
             if (refSchema?.schema.enum) {
               property.enum = refSchema.schema.enum;
               property.type = 'enum';
+            } else if (property.type !== 'enum') {
+              property.type = 'object';
             }
           }
         }
@@ -187,13 +207,13 @@ function buildSchemaModels(
         if (prop.$ref) {
           const refName = normalizeSchemaName(prop.$ref.split('/').pop() || '');
           property.ref = refName;
-          property.type = 'object';
-
           // Check if the referenced schema is an enum
           const refSchema = schemas.get(refName);
           if (refSchema?.schema.enum) {
             property.enum = refSchema.schema.enum;
             property.type = 'enum';
+          } else if (property.type !== 'enum') {
+            property.type = 'object';
           }
         }
 
@@ -212,6 +232,7 @@ function buildSchemaModels(
             const refSchema = schemas.get(refName);
             if (refSchema?.schema.enum) {
               property.itemsIsEnum = true;
+              property.enum = refSchema.schema.enum;
             }
           }
         }
@@ -223,6 +244,14 @@ function buildSchemaModels(
         }
 
         properties[propName] = property;
+        // Final check: if property has a ref to an enum schema, set type to 'enum' unless already 'enum'
+        if (property.ref && property.type !== 'enum') {
+          const refSchema = schemas.get(property.ref);
+          if (refSchema?.schema.enum) {
+            property.enum = refSchema.schema.enum;
+            property.type = 'enum';
+          }
+        }
       }
     }
 
@@ -242,7 +271,7 @@ function buildSchemaModels(
   return models;
 }
 
-function buildPathGroupModels(
+export function buildPathGroupModels(
   pathGroups: PathGroup[],
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
@@ -320,7 +349,7 @@ function buildPathGroupModels(
   });
 }
 
-function buildHandlerFiles(
+export function buildHandlerFiles(
   pathGroups: PathGroupModel[],
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
@@ -384,7 +413,7 @@ function buildHandlerFiles(
   return handlerFiles;
 }
 
-function buildConfigFiles(
+export function buildConfigFiles(
   schemas: Map<string, SchemaModel>,
   analysis: SchemaAnalysis,
   config: ResolvedConfig,
@@ -512,7 +541,10 @@ function buildConfigFiles(
   return files;
 }
 
-function buildSchemaFile(pathGroups: PathGroupModel[], config: ResolvedConfig): SchemaFileModel {
+export function buildSchemaFile(
+  pathGroups: PathGroupModel[],
+  config: ResolvedConfig,
+): SchemaFileModel {
   const schemaNames = new Set<string>();
 
   for (const group of pathGroups) {
@@ -545,7 +577,10 @@ function buildSchemaFile(pathGroups: PathGroupModel[], config: ResolvedConfig): 
   };
 }
 
-function buildMainFile(handlerFiles: HandlerFileModel[], config: ResolvedConfig): MainFileModel {
+export function buildMainFile(
+  handlerFiles: HandlerFileModel[],
+  config: ResolvedConfig,
+): MainFileModel {
   const imports: Import[] = [];
 
   // Import delay if needed

@@ -42,11 +42,22 @@ export function generateFactory(schema: SchemaModel, isInline: boolean = false):
   // Sort properties alphabetically
   const sortedProperties = [...properties].sort((a, b) => a.name.localeCompare(b.name));
 
-  // Check if any property uses a $ref (needs the i parameter)
-  const usesIndexParam = properties.some((prop) => prop.ref || (prop.isArray && prop.items));
+  // Check if any property uses a $ref (needs the i parameter), but ignore refs that are enums
+  const usesIndexParam = properties.some(
+    (prop) =>
+      (prop.ref && prop.type !== 'enum') || (prop.isArray && prop.items && !prop.itemsIsEnum),
+  );
   const indexParam = usesIndexParam ? 'i' : '_i';
 
   const propertyLines = sortedProperties.map((prop) => {
+    // If property is an array of enum, use first enum value directly
+    // TODO: solve in a generic way (recursive in formatPropertyValue), because property could be an array of any type
+    if (prop.isArray && prop.itemsIsEnum && prop.enum && prop.enum.length > 0) {
+      const firstValue = prop.enum[0];
+      return `    ${prop.name}: [${
+        typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)
+      }],`;
+    }
     const value = formatPropertyValue(prop.name, prop.type, prop.format, {
       enum: prop.enum,
       index: undefined,

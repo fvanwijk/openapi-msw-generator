@@ -50,7 +50,7 @@ export interface MediaTypeObject {
 }
 
 export interface SchemaObject {
-  type?: string;
+  type?: string | string[];
   format?: string;
   properties?: Record<string, SchemaObject | ReferenceObject>;
   items?: SchemaObject | ReferenceObject;

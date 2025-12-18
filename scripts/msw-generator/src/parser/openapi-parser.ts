@@ -47,7 +47,7 @@ export function parseOpenAPI(spec: OpenAPISpec): ParseResult {
           const schema = param.schema as SchemaObject;
           pathParams.push({
             name: param.name,
-            type: schema?.type || 'string',
+            type: schema?.type?.toString() || 'string',
           });
         }
       }
