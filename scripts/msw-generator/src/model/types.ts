@@ -50,7 +50,7 @@ export interface SchemaModel {
 
 export interface PropertyModel {
   name: string;
-  type: string;
+  type: string | string[]; // e.g., 'string' or ['null', 'boolean']
   required: boolean;
   format?: string;
   ref?: string; // Schema reference name (e.g., 'Comment' for $ref: '#/components/schemas/Comment')

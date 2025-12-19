@@ -2,7 +2,7 @@ import { formatPropertyValue, generateImports } from './helpers.js';
 import type { ConfigFileModel, SchemaModel } from '../model/types.js';
 import { toPascalCase } from '../utils/string-utils.js';
 
-export function generateFactory(schema: SchemaModel, isInline: boolean = false): string {
+export function generateFactory(schema: SchemaModel): string {
   const functionName = `create${toPascalCase(schema.name)}`;
   const typeName = schema.tsType;
   const exportKeyword = 'export ';
@@ -58,7 +58,7 @@ export function generateFactory(schema: SchemaModel, isInline: boolean = false):
         typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)
       }],`;
     }
-    const value = formatPropertyValue(prop.name, prop.type, prop.format, {
+    const value = formatPropertyValue(prop.name, prop.type.toString(), prop.format, {
       enum: prop.enum,
       index: undefined,
       indexParam,
@@ -139,9 +139,7 @@ export function generateConfigFile(
   }
 
   // Generate inline dependencies
-  const inlineFunctions = file.inlineDependencies
-    .map((dep) => generateFactory(dep, true))
-    .join('\n\n');
+  const inlineFunctions = file.inlineDependencies.map((dep) => generateFactory(dep)).join('\n\n');
 
   // Generate main factory
   const mainFactory = generateFactory(file.schema);

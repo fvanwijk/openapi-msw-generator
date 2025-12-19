@@ -71,14 +71,47 @@ export function formatPropertyValue(
   }
 
   // Handle array of $refs
-  if (options?.isArray && options?.items) {
-    // If this is an array of $ref to enum, use first value in array
-    if (options.itemsIsEnum && options.enum && options.enum.length > 0) {
-      const firstValue = options.enum[0];
-      return `[${typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)}]`;
+  if (options?.isArray) {
+    if (options?.items) {
+      // If this is an array of $ref to enum, use first value in array
+      if (options.itemsIsEnum && options.enum && options.enum.length > 0) {
+        const firstValue = options.enum[0];
+        return `[${typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)}]`;
+      }
+      const factoryName = `create${toPascalCase(options.items)}`;
+      return `[${factoryName}({}, ${indexParam})]`;
     }
-    const factoryName = `create${toPascalCase(options.items)}`;
-    return `[${factoryName}({}, ${indexParam})]`;
+
+    let value;
+    switch (type) {
+      case 'string':
+        if (format === 'date-time' || format === 'date') {
+          value = `new Date().toISOString()`;
+        }
+        if (format === 'binary') {
+          value = `new Blob()`;
+        }
+        value = `'${name}${indexSuffix}'`;
+        break;
+      case 'number':
+      case 'integer':
+        value = index !== undefined ? String(index) : '0';
+        break;
+
+      case 'boolean':
+        value = 'false';
+        break;
+      case 'null':
+        value = 'null';
+        break;
+      case 'object':
+        value = '{}';
+        break;
+      default:
+        value = `'${name}${indexSuffix}'`;
+        break;
+    }
+    return `[${value}]`;
   }
 
   // Handle inline enum values (only if no $ref)
@@ -103,6 +136,9 @@ export function formatPropertyValue(
 
     case 'boolean':
       return 'false';
+
+    case 'null':
+      return 'null';
 
     case 'array':
       return '[]';

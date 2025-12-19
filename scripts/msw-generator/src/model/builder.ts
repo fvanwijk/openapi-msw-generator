@@ -29,6 +29,7 @@ import {
 /**
  * Recursively resolve the non-null type from a property schema.
  * Handles cases like:
+ * - { type: ["null", "boolean"] }
  * - { oneOf: [{ type: "null" }, { type: "boolean" }] }
  * - { oneOf: [{ type: "null" }, { $ref: "..." }] }
  */
@@ -148,9 +149,6 @@ export function buildSchemaModels(
     if (schema.properties) {
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
         const prop = propSchema as SchemaObject;
-        // Pick the first non-null type
-        const propType = Array.isArray(prop.type) ? prop.type.find((t) => t !== 'null') : prop.type;
-
         // Resolve the actual type by recursively traversing oneOf/type arrays
         const resolvedType = resolveNonNullType(prop, schemas);
 
@@ -158,7 +156,7 @@ export function buildSchemaModels(
           format: resolvedType.format || prop.format,
           name: propName,
           required: schema.required?.includes(propName) || false,
-          type: resolvedType.type || propType || 'string',
+          type: resolvedType.type,
         };
 
         // If we found a ref during resolution, use it

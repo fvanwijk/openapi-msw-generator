@@ -89,6 +89,10 @@ describe('templates/helpers', () => {
       expect(formatPropertyValue('active', 'boolean')).toBe('false');
     });
 
+    it('formats null properties', () => {
+      expect(formatPropertyValue('nullValue', 'null')).toBe('null');
+    });
+
     it('formats array properties', () => {
       expect(formatPropertyValue('items', 'array')).toBe('[]');
     });
@@ -122,6 +126,33 @@ describe('templates/helpers', () => {
     });
 
     it('formats array of $ref properties', () => {
+      expect(formatPropertyValue('tags', 'array', undefined, { isArray: true, items: 'Tag' })).toBe(
+        '[createTag({}, _i)]',
+      );
+      // For array of $ref to enum, expect array with first value
+      expect(
+        formatPropertyValue('statuses', 'array', undefined, {
+          enum: ['draft', 'published'],
+          isArray: true,
+          items: 'Status',
+          itemsIsEnum: true,
+        }),
+      ).toBe("['draft']");
+    });
+
+    it('formats array of string properties', () => {
+      expect(formatPropertyValue('tags', 'array', undefined, { isArray: true, items: 'Tag' })).toBe(
+        '[createTag({}, _i)]',
+      );
+      // For array of $ref to enum, expect array with first value
+      expect(
+        formatPropertyValue('statuses', 'string', undefined, {
+          isArray: true,
+        }),
+      ).toBe("['statuses']");
+    });
+
+    it('formats array of null properties', () => {
       expect(formatPropertyValue('tags', 'array', undefined, { isArray: true, items: 'Tag' })).toBe(
         '[createTag({}, _i)]',
       );

@@ -219,6 +219,35 @@
             "items": {
               "$ref": "#/components/schemas/tag"
             }
+          },
+
+          "null": {
+            "type": "null"
+          },
+          "nullArrayType": {
+            "type": ["null"]
+          },
+          "nullPrimitiveArrayType": {
+            "type": ["null", "string"]
+          },
+          "nullArray": {
+            "type": "array",
+            "items": { "type": "null" }
+          },
+          "primitiveArray": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "nullPrimitiveOneOf": {
+            "oneOf": [{ "type": "null" }, { "type": "string" }]
+          },
+          "NullCommentOneOf": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "$ref": "#/components/schemas/comment"
+              }
+            ]
           }
         }
       },
