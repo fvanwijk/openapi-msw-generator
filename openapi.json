@@ -44,7 +44,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/post"
+                "$ref": "#/components/schemas/postRequest"
               }
             }
           },
@@ -110,7 +110,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/post"
+                "$ref": "#/components/schemas/postRequest"
               }
             }
           },
@@ -165,6 +165,100 @@
   "components": {
     "schemas": {
       "post": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "userId",
+          "highlightedComment",
+          "comments",
+          "isPublic",
+          "category",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          },
+          "null": {
+            "type": "null"
+          },
+          "object": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              }
+            }
+          },
+          "nullArrayType": {
+            "type": ["null"]
+          },
+          "nullPrimitiveArrayType": {
+            "type": ["null", "boolean"]
+          },
+          "nullArray": {
+            "type": "array",
+            "items": { "type": "null" }
+          },
+          "primitiveArray": {
+            "type": "array",
+            "items": { "type": "boolean" }
+          },
+          "nullPrimitiveOneOf": {
+            "oneOf": [{ "type": "null" }, { "type": "boolean" }]
+          },
+          "NullCommentOneOf": {
+            "oneOf": [
+              { "type": "null" },
+              {
+                "$ref": "#/components/schemas/comment"
+              }
+            ]
+          }
+        }
+      },
+      "postRequest": {
         "type": "object",
         "required": [
           "id",

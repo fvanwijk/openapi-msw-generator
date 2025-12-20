@@ -4,6 +4,7 @@ import {
   getCollectionName,
   getFactoryFunctionName,
   getSchemaVariableName,
+  toPascalCase,
 } from '../utils/string-utils.js';
 
 export function generateHandler(handler: HandlerModel, collectionName?: string): string {
@@ -21,11 +22,11 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
 
   // Determine generic types
   const hasParams = pathParams.length > 0;
-  const requestType = requestSchema || undefined;
+  const requestType = requestSchema ? toPascalCase(requestSchema) : undefined;
   const responseType = responseSchema
     ? isArray
-      ? `${responseSchema}[]`
-      : responseSchema
+      ? `${toPascalCase(responseSchema)}[]`
+      : toPascalCase(responseSchema)
     : undefined;
 
   const typeParams = generateTypeParams(pathParams, requestType, responseType);

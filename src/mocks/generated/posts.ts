@@ -1,17 +1,26 @@
+import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw';
 
-import type { Post } from '../../generated/placeholderApi.ts';
-import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+import { postSchema } from './schemas.ts';
+import type { Post, PostRequest } from '../../generated/placeholderApi.ts';
+import { createPost, mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+
+export const postCollection = new Collection({ schema: postSchema });
+await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
+
 export const getPostsHandler = http.get<never, never, Post[]>('*/posts', async () => {
   const items = postCollection.findMany((q) => q.where({}));
   return HttpResponse.json(items);
 });
 
-export const postPostsHandler = http.post<never, Post, Post>('*/posts', async ({ request }) => {
-  const body = await request.json();
-  const created = await postCollection.create(mapToCollectionItem(body));
-  return HttpResponse.json(created, { status: 205 });
-});
+export const postPostsHandler = http.post<never, PostRequest, Post>(
+  '*/posts',
+  async ({ request }) => {
+    const body = await request.json();
+    const created = await postCollection.create(mapToCollectionItem(body));
+    return HttpResponse.json(created, { status: 205 });
+  },
+);
 
 export const getPostHandler = http.get<{ id: string }, never, Post>(
   '*/posts/:id',
@@ -24,7 +33,7 @@ export const getPostHandler = http.get<{ id: string }, never, Post>(
   },
 );
 
-export const putPostHandler = http.put<{ id: string }, Post, Post>(
+export const putPostHandler = http.put<{ id: string }, PostRequest, Post>(
   '*/posts/:id',
   async ({ params, request }) => {
     const body = await request.json();

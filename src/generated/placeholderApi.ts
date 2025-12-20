@@ -42,6 +42,16 @@ export const PostCategory = {
   entertainment: 'entertainment',
 } as const;
 
+export type PostObject = {
+  key?: string;
+};
+
+export type PostNullPrimitiveArrayType = null | boolean;
+
+export type PostNullPrimitiveOneOf = null | boolean;
+
+export type PostNullCommentOneOf = null | Comment;
+
 export interface Post {
   /** ID of the post */
   id: string;
@@ -62,6 +72,51 @@ export interface Post {
   isPublic: boolean;
   /** Category of the post */
   category: PostCategory;
+  tags: Tag[];
+  null?: null;
+  object?: PostObject;
+  nullArrayType?: null;
+  nullPrimitiveArrayType?: PostNullPrimitiveArrayType;
+  nullArray?: null[];
+  primitiveArray?: boolean[];
+  nullPrimitiveOneOf?: PostNullPrimitiveOneOf;
+  NullCommentOneOf?: PostNullCommentOneOf;
+}
+
+/**
+ * Category of the post
+ */
+export type PostRequestCategory = typeof PostRequestCategory[keyof typeof PostRequestCategory];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PostRequestCategory = {
+  tech: 'tech',
+  lifestyle: 'lifestyle',
+  education: 'education',
+  entertainment: 'entertainment',
+} as const;
+
+export interface PostRequest {
+  /** ID of the post */
+  id: string;
+  /** Title of the post */
+  title: string;
+  /** Body of the post */
+  body: string;
+  /** ID of the user who created the post */
+  userId: number;
+  /**
+   * Most important comment
+   * @nullable
+   */
+  highlightedComment: Comment;
+  /** Comments on the post */
+  comments: Comment[];
+  /** Whether the post is public */
+  isPublic: boolean;
+  /** Category of the post */
+  category: PostRequestCategory;
   tags: Tag[];
 }
 
@@ -267,7 +322,7 @@ export const getPostPostsUrl = () => {
   return `https://jsonplaceholder.typicode.com/posts`
 }
 
-export const postPosts = async (post: Post, options?: RequestInit): Promise<Post> => {
+export const postPosts = async (postRequest: PostRequest, options?: RequestInit): Promise<Post> => {
   
   return customFetch<Post>(getPostPostsUrl(),
   {      
@@ -275,7 +330,7 @@ export const postPosts = async (post: Post, options?: RequestInit): Promise<Post
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      post,)
+      postRequest,)
   }
 );}
 
@@ -283,8 +338,8 @@ export const postPosts = async (post: Post, options?: RequestInit): Promise<Post
 
 
 export const getPostPostsMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext> => {
 
 const mutationKey = ['postPosts'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -296,7 +351,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPosts>>, {data: Post}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPosts>>, {data: PostRequest}> = (props) => {
           const {data} = props ?? {};
 
           return  postPosts(data,requestOptions)
@@ -308,18 +363,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostPostsMutationResult = NonNullable<Awaited<ReturnType<typeof postPosts>>>
-    export type PostPostsMutationBody = Post
+    export type PostPostsMutationBody = PostRequest
     export type PostPostsMutationError = unknown
 
     /**
  * @summary Create a new post
  */
 export const usePostPosts = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postPosts>>,
         TError,
-        {data: Post},
+        {data: PostRequest},
         TContext
       > => {
 
@@ -494,7 +549,7 @@ export const getPutPostsIdUrl = (id: string,) => {
 }
 
 export const putPostsId = async (id: string,
-    post: Post, options?: RequestInit): Promise<Post> => {
+    postRequest: PostRequest, options?: RequestInit): Promise<Post> => {
   
   return customFetch<Post>(getPutPostsIdUrl(id),
   {      
@@ -502,7 +557,7 @@ export const putPostsId = async (id: string,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      post,)
+      postRequest,)
   }
 );}
 
@@ -510,8 +565,8 @@ export const putPostsId = async (id: string,
 
 
 export const getPutPostsIdMutationOptions = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext> => {
 
 const mutationKey = ['putPostsId'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -523,7 +578,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPostsId>>, {id: string;data: Post}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPostsId>>, {id: string;data: PostRequest}> = (props) => {
           const {id,data} = props ?? {};
 
           return  putPostsId(id,data,requestOptions)
@@ -535,18 +590,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PutPostsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putPostsId>>>
-    export type PutPostsIdMutationBody = Post
+    export type PutPostsIdMutationBody = PostRequest
     export type PutPostsIdMutationError = PutPostsId404
 
     /**
  * @summary Update a post
  */
 export const usePutPostsId = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: Post}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof putPostsId>>,
         TError,
-        {id: string;data: Post},
+        {id: string;data: PostRequest},
         TContext
       > => {
 

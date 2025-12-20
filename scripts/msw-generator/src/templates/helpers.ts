@@ -104,6 +104,9 @@ export function formatPropertyValue(
     case 'boolean':
       return 'false';
 
+    case 'null':
+      return 'null';
+
     case 'array':
       return '[]';
 

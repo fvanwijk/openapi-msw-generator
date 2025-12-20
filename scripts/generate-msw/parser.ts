@@ -6,6 +6,7 @@ import type {
   OpenAPISpec,
 } from './types.js';
 
+// TODO: duplicate of extractSchemaName in openapi-schema-extractor.ts
 function extractSchemaFromRef(ref: string): string | null {
   const match = ref.match(/#\/components\/schemas\/(.+)$/);
   return match ? match[1] : null;

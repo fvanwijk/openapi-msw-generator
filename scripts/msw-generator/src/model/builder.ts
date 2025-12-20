@@ -274,8 +274,8 @@ function buildPathGroupModels(
         operationId: handler.operationId,
         path: handler.path,
         pathParams: handler.pathParams,
-        requestSchema: handler.requestSchema ? toPascalCase(handler.requestSchema) : undefined,
-        responseSchema: handler.responseSchema ? toPascalCase(handler.responseSchema) : undefined,
+        requestSchema: handler.requestSchema ? handler.requestSchema : undefined,
+        responseSchema: handler.responseSchema ? handler.responseSchema : undefined,
         statusCode: handler.statusCode,
         useCollection,
       };
@@ -391,7 +391,6 @@ function buildConfigFiles(
   pathGroupModels: PathGroupModel[],
 ): ConfigFileModel[] {
   const files: ConfigFileModel[] = [];
-
   // Build config files based on path groups
   for (const pathGroup of pathGroupModels) {
     if (!pathGroup.primarySchema) continue;
