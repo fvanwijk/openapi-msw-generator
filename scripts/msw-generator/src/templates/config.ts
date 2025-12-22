@@ -2,7 +2,7 @@ import { formatPropertyValue, generateImports } from './helpers.js';
 import type { ConfigFileModel, SchemaModel } from '../model/types.js';
 import { toPascalCase } from '../utils/string-utils.js';
 
-export function generateFactory(schema: SchemaModel, isInline: boolean = false): string {
+export function generateFactory(schema: SchemaModel): string {
   const functionName = `create${toPascalCase(schema.name)}`;
   const typeName = schema.tsType;
   const exportKeyword = 'export ';
@@ -43,7 +43,7 @@ export function generateFactory(schema: SchemaModel, isInline: boolean = false):
   const sortedProperties = [...properties].sort((a, b) => a.name.localeCompare(b.name));
 
   // Check if any property uses a $ref (needs the i parameter)
-  const usesIndexParam = properties.some((prop) => prop.ref || (prop.isArray && prop.items));
+  const usesIndexParam = properties.some((prop) => prop.ref || prop.isArray);
   const indexParam = usesIndexParam ? 'i' : '_i';
 
   const propertyLines = sortedProperties.map((prop) => {
@@ -51,12 +51,9 @@ export function generateFactory(schema: SchemaModel, isInline: boolean = false):
       enum: prop.enum,
       index: undefined,
       indexParam,
-      isArray: prop.isArray,
-      items: prop.items,
-      itemsIsEnum: prop.itemsIsEnum,
       ref: prop.ref,
     });
-    return `    ${prop.name}: ${value},`;
+    return `    ${prop.name}: ${prop.isArray ? `[${value}]` : value},`;
   });
 
   return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, ${indexParam}?: number): ${typeName} {
@@ -128,9 +125,7 @@ export function generateConfigFile(
   }
 
   // Generate inline dependencies
-  const inlineFunctions = file.inlineDependencies
-    .map((dep) => generateFactory(dep, true))
-    .join('\n\n');
+  const inlineFunctions = file.inlineDependencies.map((dep) => generateFactory(dep)).join('\n\n');
 
   // Generate main factory
   const mainFactory = generateFactory(file.schema);

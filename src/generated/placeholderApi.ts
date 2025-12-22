@@ -42,16 +42,6 @@ export const PostCategory = {
   entertainment: 'entertainment',
 } as const;
 
-export type PostObject = {
-  key?: string;
-};
-
-export type PostNullPrimitiveArrayType = null | boolean;
-
-export type PostNullPrimitiveOneOf = null | boolean;
-
-export type PostNullCommentOneOf = null | Comment;
-
 export interface Post {
   /** ID of the post */
   id: string;
@@ -73,14 +63,6 @@ export interface Post {
   /** Category of the post */
   category: PostCategory;
   tags: Tag[];
-  null?: null;
-  object?: PostObject;
-  nullArrayType?: null;
-  nullPrimitiveArrayType?: PostNullPrimitiveArrayType;
-  nullArray?: null[];
-  primitiveArray?: boolean[];
-  nullPrimitiveOneOf?: PostNullPrimitiveOneOf;
-  NullCommentOneOf?: PostNullCommentOneOf;
 }
 
 /**

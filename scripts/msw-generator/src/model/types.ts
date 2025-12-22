@@ -51,16 +51,13 @@ export interface SchemaModel {
 export interface PropertyModel {
   name: string;
   type: string;
-  required: boolean;
-  format?: string;
+  format?: string; // e.g., 'date-time', 'binary', etc.
   ref?: string; // Schema reference name (e.g., 'Comment' for $ref: '#/components/schemas/Comment')
-  isArray?: boolean; // True if property is an array
-  items?: string; // Schema reference for array items
-  itemsIsEnum?: boolean; // True if array items are enum type
-  enum?: any[]; // Enum values if property is an enum
+  isArray?: boolean; // True if property is an array (we do not support nested arrays)
+  enum?: string[]; // Enum values if property is an enum
 }
 
-export interface SchemaModelMap extends Map<string, SchemaModel> {}
+export type SchemaModelMap = Map<string, SchemaModel>;
 
 export interface Import {
   named?: string[];

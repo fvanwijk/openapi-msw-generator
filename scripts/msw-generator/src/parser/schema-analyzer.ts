@@ -26,7 +26,7 @@ export function analyzeSchemas(
   const usedSchemas = new Set<string>();
 
   // Initialize all schemas
-  for (const [name, parsed] of schemas) {
+  for (const [name] of schemas) {
     dependencies.set(name, {
       category: 'shared',
       dependencies: new Set(),
@@ -155,7 +155,7 @@ function collectDependencies(
   return deps;
 }
 
-function extractRefName(ref: string): string | undefined {
+export function extractRefName(ref: string): string | undefined {
   const parts = ref.split('/');
   const name = parts[parts.length - 1];
   return normalizeSchemaName(name);

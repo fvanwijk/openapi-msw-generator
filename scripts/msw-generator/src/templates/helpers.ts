@@ -47,10 +47,7 @@ export function formatPropertyValue(
   format?: string,
   options?: {
     ref?: string;
-    isArray?: boolean;
-    items?: string;
-    itemsIsEnum?: boolean;
-    enum?: any[];
+    enum?: string[];
     index?: number;
     indexParam?: string;
   },
@@ -58,34 +55,6 @@ export function formatPropertyValue(
   const index = options?.index;
   const indexSuffix = index !== undefined ? ` ${index}` : '';
   const indexParam = options?.indexParam || '_i';
-
-  // Handle $ref (direct schema reference) - check this BEFORE inline enums
-  if (options?.ref) {
-    // If this is a $ref to an enum, use the first enum value directly
-    if (options.enum && options.enum.length > 0) {
-      const firstValue = options.enum[0];
-      return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
-    }
-    const factoryName = `create${toPascalCase(options.ref)}`;
-    return `${factoryName}({}, ${indexParam})`;
-  }
-
-  // Handle array of $refs
-  if (options?.isArray && options?.items) {
-    // If this is an array of $ref to enum, use first value in array
-    if (options.itemsIsEnum && options.enum && options.enum.length > 0) {
-      const firstValue = options.enum[0];
-      return `[${typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue)}]`;
-    }
-    const factoryName = `create${toPascalCase(options.items)}`;
-    return `[${factoryName}({}, ${indexParam})]`;
-  }
-
-  // Handle inline enum values (only if no $ref)
-  if (options?.enum && options.enum.length > 0) {
-    const firstValue = options.enum[0];
-    return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
-  }
 
   switch (type) {
     case 'string':
@@ -106,6 +75,20 @@ export function formatPropertyValue(
 
     case 'null':
       return 'null';
+
+    case 'enum':
+      if (options?.enum?.length) {
+        const firstValue = options.enum[0];
+        return typeof firstValue === 'string' ? `'${firstValue}'` : String(firstValue);
+      }
+      return `'${name}${indexSuffix}'`;
+
+    case 'ref':
+      if (options?.ref) {
+        const factoryName = `create${toPascalCase(options.ref)}`;
+        return `${factoryName}({}, ${indexParam})`;
+      }
+      return '{}';
 
     case 'array':
       return '[]';

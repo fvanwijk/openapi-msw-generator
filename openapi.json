@@ -219,42 +219,6 @@
             "items": {
               "$ref": "#/components/schemas/tag"
             }
-          },
-          "null": {
-            "type": "null"
-          },
-          "object": {
-            "type": "object",
-            "properties": {
-              "key": {
-                "type": "string"
-              }
-            }
-          },
-          "nullArrayType": {
-            "type": ["null"]
-          },
-          "nullPrimitiveArrayType": {
-            "type": ["null", "boolean"]
-          },
-          "nullArray": {
-            "type": "array",
-            "items": { "type": "null" }
-          },
-          "primitiveArray": {
-            "type": "array",
-            "items": { "type": "boolean" }
-          },
-          "nullPrimitiveOneOf": {
-            "oneOf": [{ "type": "null" }, { "type": "boolean" }]
-          },
-          "NullCommentOneOf": {
-            "oneOf": [
-              { "type": "null" },
-              {
-                "$ref": "#/components/schemas/comment"
-              }
-            ]
           }
         }
       },

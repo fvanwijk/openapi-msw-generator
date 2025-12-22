@@ -14,7 +14,7 @@ import type {
 } from './types.js';
 import type { ResolvedConfig } from '../config/types.js';
 import type { PathGroup } from '../parser/path-grouper.js';
-import type { SchemaAnalysis } from '../parser/schema-analyzer.js';
+import { type SchemaAnalysis, extractRefName } from '../parser/schema-analyzer.js';
 import type { ParsedSchema, SchemaObject } from '../parser/types.js';
 import {
   convertPathParams,
@@ -22,7 +22,6 @@ import {
   getFactoryFunctionName,
   getHandlerName,
   getSchemaVariableName,
-  normalizeSchemaName,
   toPascalCase,
 } from '../utils/string-utils.js';
 
@@ -33,50 +32,67 @@ import {
  * - { oneOf: [{ type: "null" }, { type: "boolean" }] }
  * - { oneOf: [{ type: "null" }, { $ref: "..." }] }
  */
-function resolveNonNullType(
-  prop: SchemaObject,
+export const resolveProperty = (
+  prop: SchemaObject, // Property resolved so far
+  propName: string,
   schemas: Map<string, ParsedSchema>,
-): { type: string; format?: string; ref?: string } {
+  isArray = false,
+): PropertyModel => {
+  const defaultPropModel = {
+    format: prop.format,
+    name: propName,
+    required: prop.required?.includes(propName) || false,
+  };
+
+  // Unwrap arrays
+  if (prop.type === 'array' && prop.items) {
+    return resolveProperty(prop.items, propName, schemas, true);
+  }
+
+  // Singular type is resolved, return the final value
+  if (prop.type && !Array.isArray(prop.type)) {
+    return { ...defaultPropModel, isArray, type: prop.type };
+  }
+
+  if (prop.enum) {
+    return { ...defaultPropModel, enum: prop.enum, isArray, type: 'enum' };
+  }
+
+  if (prop.$ref) {
+    // Try to resolve the referenced schema to determine its type
+    const refName = extractRefName(prop.$ref);
+    const referencedSchema = refName ? schemas.get(refName) : undefined;
+
+    return {
+      ...defaultPropModel,
+      enum: referencedSchema?.schema.enum,
+      isArray,
+      ref: refName,
+      type: referencedSchema?.schema.enum ? 'enum' : 'ref',
+    };
+  }
+
   // Handle type arrays like ["null", "number"]
   if (Array.isArray(prop.type)) {
-    const nonNullType = prop.type.find((t: string) => t !== 'null');
-    if (nonNullType) {
-      return { format: prop.format, type: nonNullType };
-    }
+    const nonNullType = prop.type.find((t) => t !== 'null');
+    return resolveProperty({ ...prop, type: nonNullType || 'null' }, propName, schemas, isArray);
   }
 
-  // Handle oneOf unions
-  if (prop.oneOf && Array.isArray(prop.oneOf)) {
-    for (const item of prop.oneOf) {
-      const schema = item as SchemaObject;
+  // Handle oneOf like [{ type: "null" }, { type: "boolean" }]
+  if (prop.oneOf) {
+    const nonNullType = prop.oneOf.find((t) => (t as SchemaObject).type !== 'null');
 
-      // Skip null types
-      if (schema.type === 'null') continue;
-
-      // If it has a $ref, resolve it
-      if (schema.$ref) {
-        const refName = normalizeSchemaName(schema.$ref.split('/').pop() || '');
-        return { ref: refName, type: 'object' };
-      }
-
-      // If it has a primitive type, use it
-      if (schema.type && schema.type !== 'null') {
-        return {
-          format: schema.format,
-          type: Array.isArray(schema.type) ? schema.type[0] : schema.type,
-        };
-      }
-
-      // Recursively resolve nested oneOf
-      if (schema.oneOf) {
-        return resolveNonNullType(schema, schemas);
-      }
-    }
+    return resolveProperty(
+      { ...prop, ...(nonNullType ?? { type: 'null' }) },
+      propName,
+      schemas,
+      isArray,
+    );
   }
 
-  // Default fallback
-  return { format: prop.format, type: prop.type || 'string' };
-}
+  // Fallback
+  return { ...defaultPropModel, isArray, type: 'string' };
+};
 
 export function buildGenerationModel(
   config: ResolvedConfig,
@@ -137,92 +153,7 @@ function buildSchemaModels(
     const properties: Record<string, PropertyModel> = {};
     if (schema.properties) {
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
-        const prop = propSchema as SchemaObject;
-
-        // Resolve the actual type by recursively traversing oneOf/type arrays
-        const resolvedType = resolveNonNullType(prop, schemas);
-
-        const property: PropertyModel = {
-          format: resolvedType.format || prop.format,
-          name: propName,
-          required: schema.required?.includes(propName) || false,
-          type: resolvedType.type || prop.type || 'string',
-        };
-
-        // If we found a ref during resolution, use it
-        if (resolvedType.ref) {
-          property.ref = resolvedType.ref;
-          property.type = resolvedType.type;
-
-          // Check if the referenced schema is an enum
-          const refSchema = schemas.get(resolvedType.ref);
-          if (refSchema?.schema.enum) {
-            property.enum = refSchema.schema.enum;
-            property.type = 'enum';
-          }
-        }
-
-        // Handle oneOf unions (e.g., { oneOf: [{ type: "null" }, { $ref: "..." }] })
-        if (!resolvedType.ref && prop.oneOf && Array.isArray(prop.oneOf)) {
-          // Find first non-null schema in the union
-          const nonNullSchema = prop.oneOf.find((item: any) => {
-            return item.type !== 'null' && item.$ref;
-          });
-
-          if (nonNullSchema && nonNullSchema.$ref) {
-            const refName = normalizeSchemaName(nonNullSchema.$ref.split('/').pop() || '');
-            property.ref = refName;
-            property.type = 'object';
-
-            // Check if the referenced schema is an enum
-            const refSchema = schemas.get(refName);
-            if (refSchema?.schema.enum) {
-              property.enum = refSchema.schema.enum;
-              property.type = 'enum';
-            }
-          }
-        }
-
-        // Handle $ref (direct schema reference)
-        if (prop.$ref) {
-          const refName = normalizeSchemaName(prop.$ref.split('/').pop() || '');
-          property.ref = refName;
-          property.type = 'object';
-
-          // Check if the referenced schema is an enum
-          const refSchema = schemas.get(refName);
-          if (refSchema?.schema.enum) {
-            property.enum = refSchema.schema.enum;
-            property.type = 'enum';
-          }
-        }
-
-        // Handle arrays
-        if (prop.type === 'array' && prop.items) {
-          property.isArray = true;
-          const items = prop.items as SchemaObject;
-
-          // Array of $ref
-          if (items.$ref) {
-            const refName = normalizeSchemaName(items.$ref.split('/').pop() || '');
-            property.items = refName;
-            property.type = 'array';
-
-            // Check if the referenced schema is an enum
-            const refSchema = schemas.get(refName);
-            if (refSchema?.schema.enum) {
-              property.itemsIsEnum = true;
-            }
-          }
-        }
-
-        // Handle inline enums
-        if (prop.enum) {
-          property.enum = prop.enum;
-          property.type = 'enum';
-        }
-
-        properties[propName] = property;
+        properties[propName] = resolveProperty(propSchema as SchemaObject, propName, schemas);
       }
     }
 
