@@ -37,11 +37,11 @@ export interface HandlerModel {
 
 export interface SchemaModel {
   name: string;
-  type: 'object' | 'primitive' | 'binary' | 'array' | 'enum';
+  type?: string;
   tsType: string;
   properties?: Record<string, PropertyModel>;
   items?: SchemaModel;
-  enumValues?: any[];
+  enumValues?: string[];
   dependencies: string[];
   usageCount: number;
   category: 'response' | 'request' | 'shared';

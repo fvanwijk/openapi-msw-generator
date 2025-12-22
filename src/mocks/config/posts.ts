@@ -2,11 +2,7 @@ import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
 import { createComment } from './shared.ts';
-import type { Attachment, Post } from '../../generated/placeholderApi.ts';
-
-export function createAttachment(overrides?: Attachment, _i?: number): Attachment {
-  return overrides ?? new Blob();
-}
+import type { Post } from '../../generated/placeholderApi.ts';
 
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
   return {

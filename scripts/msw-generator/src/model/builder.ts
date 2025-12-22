@@ -160,18 +160,6 @@ function buildSchemaModels(
     const dep = analysis.dependencies.get(name)!;
     const schema = parsed.schema;
 
-    // Determine schema type
-    let type: SchemaModel['type'] = 'object';
-    if (schema.type === 'array') {
-      type = 'array';
-    } else if (schema.type === 'string' && schema.format === 'binary') {
-      type = 'binary';
-    } else if (schema.enum) {
-      type = 'enum';
-    } else if (schema.type && schema.type !== 'object') {
-      type = 'primitive';
-    }
-
     // Build properties
     const properties: Record<string, PropertyModel> = {};
     if (schema.properties) {
@@ -188,7 +176,7 @@ function buildSchemaModels(
       needsConfig: dep.needsConfig,
       properties: Object.keys(properties).length > 0 ? properties : undefined,
       tsType: toPascalCase(name),
-      type,
+      type: schema.type,
       usageCount: dep.usageCount,
     });
   }

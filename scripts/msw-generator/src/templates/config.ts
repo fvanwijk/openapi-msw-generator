@@ -3,26 +3,15 @@ import type { ConfigFileModel, SchemaModel } from '../model/types.js';
 import { toPascalCase } from '../utils/string-utils.js';
 
 export function generateFactory(schema: SchemaModel): string {
+  // Only generate factories for object and array types
+  // Other types will have their mock value generated inline
+  if (schema.type !== 'object' && schema.type !== 'array') {
+    return '';
+  }
+
   const functionName = `create${toPascalCase(schema.name)}`;
   const typeName = schema.tsType;
   const exportKeyword = 'export ';
-
-  if (schema.type === 'primitive') {
-    return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>): ${typeName} {
-  return overrides as ${typeName} ?? '';
-}`;
-  }
-
-  if (schema.type === 'binary') {
-    return `${exportKeyword}function ${functionName}(overrides?: ${typeName}, _i?: number): ${typeName} {
-  return overrides ?? new Blob();
-}`;
-  }
-
-  // Do not generate factories for enums
-  if (schema.type === 'enum') {
-    return '';
-  }
 
   if (schema.type === 'array') {
     return `${exportKeyword}function ${functionName}(count: number = 3): ${typeName}[] {
@@ -30,7 +19,7 @@ export function generateFactory(schema: SchemaModel): string {
 }`;
   }
 
-  // Object type
+  // Should not happen in practice
   if (!schema.properties) {
     return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, _i?: number): ${typeName} {
   return overrides as ${typeName} ?? {};

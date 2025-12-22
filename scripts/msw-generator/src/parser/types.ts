@@ -55,7 +55,7 @@ export interface SchemaObject {
   properties?: Record<string, SchemaObject | ReferenceObject>;
   items?: SchemaObject | ReferenceObject;
   required?: string[];
-  enum?: any[];
+  enum?: string[];
   allOf?: (SchemaObject | ReferenceObject)[];
   oneOf?: (SchemaObject | ReferenceObject)[];
   anyOf?: (SchemaObject | ReferenceObject)[];

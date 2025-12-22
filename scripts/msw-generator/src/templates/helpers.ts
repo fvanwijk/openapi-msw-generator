@@ -46,10 +46,10 @@ export function formatPropertyValue(
   type: string,
   format?: string,
   options?: {
-    ref?: string;
     enum?: string[];
     index?: number;
     indexParam?: string;
+    ref?: string;
   },
 ): string {
   const index = options?.index;
