@@ -194,6 +194,9 @@
             "type": "number",
             "description": "ID of the user who created the post"
           },
+          "attachment": {
+            "$ref": "#/components/schemas/attachment"
+          },
           "highlightedComment": {
             "nullable": true,
             "$ref": "#/components/schemas/comment",
@@ -279,6 +282,10 @@
             }
           }
         }
+      },
+      "attachment": {
+        "type": "string",
+        "format": "binary"
       },
       "comment": {
         "type": "object",

@@ -61,14 +61,37 @@ export const resolveProperty = (
   if (prop.$ref) {
     // Try to resolve the referenced schema to determine its type
     const refName = extractRefName(prop.$ref);
-    const referencedSchema = refName ? schemas.get(refName) : undefined;
+    const referencedSchema = refName ? schemas.get(refName)?.schema : undefined;
 
+    // Primitive reference
+    if (referencedSchema?.type && referencedSchema.type !== 'object') {
+      return {
+        ...defaultPropModel,
+        enum: referencedSchema.enum,
+        format: referencedSchema.format,
+        isArray,
+        ref: refName,
+        type: referencedSchema.type,
+      };
+    }
+
+    // Enum reference
+    if (referencedSchema?.enum) {
+      return {
+        ...defaultPropModel,
+        enum: referencedSchema.enum,
+        isArray,
+        ref: refName,
+        type: 'enum',
+      };
+    }
+
+    // Fallback, assume it's an object reference
     return {
       ...defaultPropModel,
-      enum: referencedSchema?.schema.enum,
       isArray,
       ref: refName,
-      type: referencedSchema?.schema.enum ? 'enum' : 'ref',
+      type: 'ref',
     };
   }
 

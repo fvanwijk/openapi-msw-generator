@@ -51,6 +51,7 @@ export interface Post {
   body: string;
   /** ID of the user who created the post */
   userId: number;
+  attachment?: Attachment;
   /**
    * Most important comment
    * @nullable
@@ -101,6 +102,8 @@ export interface PostRequest {
   category: PostRequestCategory;
   tags: Tag[];
 }
+
+export type Attachment = Blob;
 
 export interface Comment {
   /** ID of the comment */
