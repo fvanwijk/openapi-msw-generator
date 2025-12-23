@@ -113,12 +113,6 @@ export function generateConfigFile(
     return `${imports}\n\n${factories}`;
   }
 
-  // Generate inline dependencies
-  const inlineFunctions = file.inlineDependencies.map((dep) => generateFactory(dep)).join('\n\n');
-
-  // Generate main factory
-  const mainFactory = generateFactory(file.schema);
-
   // Generate mapper
   const mapper = generateMapper(file.schema);
 
@@ -127,11 +121,7 @@ export function generateConfigFile(
 
   const parts = [imports];
 
-  if (inlineFunctions) {
-    parts.push(inlineFunctions);
-  }
-
-  parts.push(mainFactory, mapper);
+  parts.push(mapper);
 
   if (converter) {
     parts.push(converter);

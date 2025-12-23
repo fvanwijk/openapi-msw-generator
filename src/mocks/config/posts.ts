@@ -1,25 +1,8 @@
 import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
-import { createComment, createUser } from './shared.ts';
+import { createPost } from './shared.ts';
 import type { Post } from '../../generated/placeholderApi.ts';
-
-export function createPost(overrides?: Partial<Post>, i?: number): Post {
-  return {
-    attachment: new Blob(),
-    body: 'body',
-    category: 'tech',
-    comments: [createComment({}, i)],
-    highlightedComment: createComment({}, i),
-    id: 'id',
-    isPublic: false,
-    tags: ['draft'],
-    title: 'title',
-    user: createUser({}, i),
-    userId: 0,
-    ...overrides,
-  };
-}
 
 export function mapToCollectionItem<TBody = Partial<Post>>(
   body: TBody,

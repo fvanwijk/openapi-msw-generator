@@ -169,7 +169,6 @@ function buildSchemaModels(
     }
 
     models.set(name, {
-      category: dep.category,
       dependencies: Array.from(dep.dependencies),
       enumValues: schema.enum,
       name,
@@ -304,11 +303,15 @@ function buildHandlerFiles(
       if (group.needsMapToQuery) {
         configImports.push('mapToQueryCondition');
       }
-      // Add factory function import for preseeding
-      configImports.push(getFactoryFunctionName(group.primarySchema));
       imports.push({
         from: `../config/${group.identifier}.ts`,
         named: configImports,
+      });
+
+      // Import factory function from shared.ts (all dependencies are now shared)
+      imports.push({
+        from: '../config/shared.ts',
+        named: [getFactoryFunctionName(group.primarySchema)],
       });
     }
 
@@ -340,37 +343,22 @@ function buildConfigFiles(
     const schema = schemas.get(pathGroup.primarySchema);
     if (!schema || !schema.needsConfig) continue;
 
-    // Skip shared schemas - they go in shared.ts only
-    if (analysis.sharedSchemas.has(schema.name)) continue;
-
     // Use the path group identifier for the file name
     const fileName = getConfigFileName(pathGroup.identifier);
     const filePath = `src/mocks/config/${fileName}`;
 
-    // Determine inline dependencies (used only once)
-    const inlineDependencies: SchemaModel[] = [];
-    for (const depName of schema.dependencies) {
-      const dep = schemas.get(depName);
-      if (dep && dep.usageCount === 1) {
-        inlineDependencies.push(dep);
-      }
-    }
-
+    // No more inline dependencies, all dependencies are shared
     const imports: Import[] = [];
 
     // Calculate relative path from config file to types file
     const fromDir = path.dirname(filePath);
     const relativePath = path.relative(fromDir, config.tsTypesPath);
 
-    // Import types
-    const typeNames = [schema.tsType];
-    for (const dep of inlineDependencies) {
-      typeNames.push(dep.tsType);
-    }
+    // Import only the schema type
     imports.push({
       from: relativePath,
       isType: true,
-      named: typeNames.sort(),
+      named: [schema.tsType],
     });
 
     // Import PathParams type for mapToCollectionItem (always generated)
@@ -389,27 +377,23 @@ function buildConfigFiles(
       });
     }
 
-    // Import shared dependencies
-    const sharedDeps = schema.dependencies.filter((d) => analysis.sharedSchemas.has(d));
-    if (sharedDeps.length > 0) {
-      imports.push({
-        from: './shared.ts',
-        named: sharedDeps.map((d) => getFactoryFunctionName(d)),
-      });
-    }
+    // Import the main factory function from shared.ts for this schema
+    imports.push({
+      from: './shared.ts',
+      named: [getFactoryFunctionName(schema.name)],
+    });
 
     files.push({
       fileName,
       filePath,
       imports,
-      inlineDependencies,
       schema,
     });
   }
 
-  // Add shared.ts if there are shared schemas
-  if (analysis.sharedSchemas.size > 0) {
-    const sharedSchemaModels = Array.from(analysis.sharedSchemas)
+  // Add shared.ts
+  if (analysis.usedSchemas.size > 0) {
+    const sharedSchemaModels = Array.from(analysis.usedSchemas)
       .map((name) => schemas.get(name)!)
       .filter(Boolean);
 
@@ -429,22 +413,10 @@ function buildConfigFiles(
       });
     }
 
-    // Collect all dependencies of shared schemas that are also shared
-    // (for cross-references between shared schemas)
-    const sharedDepsNeeded = new Set<string>();
-    for (const schema of sharedSchemaModels) {
-      for (const dep of schema.dependencies) {
-        if (analysis.sharedSchemas.has(dep) && dep !== schema.name) {
-          sharedDepsNeeded.add(dep);
-        }
-      }
-    }
-
     files.push({
       fileName: 'shared.ts',
       filePath: 'src/mocks/config/shared.ts',
       imports: sharedImports,
-      inlineDependencies: [],
       schema: sharedSchemaModels[0], // Required by interface, but not used for shared.ts
       sharedSchemas: sharedSchemaModels, // All shared schemas
     });

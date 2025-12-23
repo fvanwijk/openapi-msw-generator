@@ -46,7 +46,6 @@ async function main() {
     console.log('\nAnalyzing schema dependencies...');
     const analysis = analyzeSchemas(schemas, handlers);
     console.log(`  ✓ Used schemas: ${analysis.usedSchemas.size}`);
-    console.log(`  ✓ Shared schemas: ${analysis.sharedSchemas.size}`);
 
     // Build generation model
     console.log('\nBuilding generation model...');

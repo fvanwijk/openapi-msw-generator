@@ -44,7 +44,6 @@ export interface SchemaModel {
   enumValues?: string[];
   dependencies: string[];
   usageCount: number;
-  category: 'response' | 'request' | 'shared';
   needsConfig: boolean;
 }
 
@@ -81,7 +80,6 @@ export interface ConfigFileModel {
   filePath: string;
   schema: SchemaModel;
   imports: Import[];
-  inlineDependencies: SchemaModel[];
   sharedSchemas?: SchemaModel[]; // For shared.ts: multiple schemas in one file
 }
 

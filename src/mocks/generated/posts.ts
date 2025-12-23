@@ -3,7 +3,8 @@ import { HttpResponse, http } from 'msw';
 
 import { postSchema } from './schemas.ts';
 import type { Post, PostRequest } from '../../generated/placeholderApi.ts';
-import { createPost, mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+import { createPost } from '../config/shared.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));

@@ -5,13 +5,11 @@ export interface SchemaDependency {
   name: string;
   dependencies: Set<string>;
   usageCount: number;
-  category: 'response' | 'request' | 'shared';
   needsConfig: boolean;
 }
 
 export interface SchemaAnalysis {
   dependencies: Map<string, SchemaDependency>;
-  sharedSchemas: Set<string>;
   usedSchemas: Set<string>;
 }
 
@@ -28,11 +26,10 @@ export function analyzeSchemas(
   // Initialize all schemas
   for (const [name] of schemas) {
     dependencies.set(name, {
-      category: 'shared',
       dependencies: new Set(),
       name,
       needsConfig: false,
-      usageCount: 0,
+      usageCount: 2,
     });
   }
 
@@ -68,32 +65,24 @@ export function analyzeSchemas(
     // Track usage count for dependencies
     for (const depName of deps) {
       usedSchemas.add(depName);
-      const dep = dependencies.get(depName);
-      if (dep) {
-        dep.usageCount++;
-      }
     }
   }
 
   // Categorize schemas
   for (const [name, dep] of dependencies) {
     if (responseSchemas.has(name)) {
-      dep.category = 'response';
       dep.needsConfig = true;
     } else if (postOnlySchemas.has(name)) {
-      dep.category = 'request';
       dep.needsConfig = true; // POST schemas need config for collection
     } else if (requestSchemas.has(name)) {
-      dep.category = 'request';
       dep.needsConfig = false; // Non-POST request schemas don't need config
     }
   }
 
-  // Determine shared schemas (used 2+ times)
-  const sharedSchemas = new Set<string>();
+  // Used schemas need config file (?)
+  // TODO: erhm... every path group needs config file?
   for (const [name, dep] of dependencies) {
-    if (dep.usageCount >= 2 && usedSchemas.has(name)) {
-      sharedSchemas.add(name);
+    if (usedSchemas.has(name)) {
       dep.needsConfig = true;
     }
   }
@@ -108,7 +97,6 @@ export function analyzeSchemas(
 
   return {
     dependencies: filteredDeps,
-    sharedSchemas,
     usedSchemas,
   };
 }
