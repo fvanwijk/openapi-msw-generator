@@ -51,6 +51,7 @@ export interface Post {
   body: string;
   /** ID of the user who created the post */
   userId: number;
+  user?: User;
   attachment?: Attachment;
   /**
    * Most important comment
@@ -116,6 +117,7 @@ export interface Comment {
   email?: string;
   /** Body of the comment */
   body?: string;
+  user?: User;
 }
 
 /**
@@ -131,6 +133,17 @@ export const Tag = {
   featured: 'featured',
   archived: 'archived',
 } as const;
+
+export interface User {
+  /** ID of the user */
+  id?: number;
+  /** Name of the user */
+  name?: string;
+  /** Username of the user */
+  username?: string;
+  /** Email of the user */
+  email?: string;
+}
 
 export type GetPostsId404 = { [key: string]: unknown };
 

@@ -130,12 +130,13 @@ function collectDependencies(
     if ('$ref' in obj) {
       const refName = extractRefName(obj.$ref);
       if (refName && !visited.has(refName)) {
-        deps.add(refName);
         visited.add(refName);
 
-        // Recursively traverse referenced schema
         const refSchema = allSchemas.get(refName);
-        if (refSchema) {
+        // Only add dependency if there is really a dependency (call imported factory function)
+        if (refSchema?.schema.type === 'object') {
+          deps.add(refName);
+          // Recursively traverse referenced schema
           const subDeps = collectDependencies(refSchema.schema, allSchemas, visited);
           subDeps.forEach((d) => deps.add(d));
         }

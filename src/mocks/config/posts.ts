@@ -1,7 +1,7 @@
 import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
-import { createComment } from './shared.ts';
+import { createComment, createUser } from './shared.ts';
 import type { Post } from '../../generated/placeholderApi.ts';
 
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
@@ -15,6 +15,7 @@ export function createPost(overrides?: Partial<Post>, i?: number): Post {
     isPublic: false,
     tags: ['draft'],
     title: 'title',
+    user: createUser({}, i),
     userId: 0,
     ...overrides,
   };
