@@ -80,7 +80,7 @@ export interface ConfigFileModel {
   filePath: string;
   schema: SchemaModel;
   imports: Import[];
-  sharedSchemas?: SchemaModel[]; // For shared.ts: multiple schemas in one file
+  sharedSchemas?: SchemaModel[]; // For factories.ts: multiple schemas in one file
 }
 
 export interface SchemaFileModel {

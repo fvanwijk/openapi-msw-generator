@@ -308,9 +308,9 @@ function buildHandlerFiles(
         named: configImports,
       });
 
-      // Import factory function from shared.ts (all dependencies are now shared)
+      // Import factory function from factories.ts (all dependencies are now shared)
       imports.push({
-        from: '../config/shared.ts',
+        from: '../config/factories.ts',
         named: [getFactoryFunctionName(group.primarySchema)],
       });
     }
@@ -377,9 +377,9 @@ function buildConfigFiles(
       });
     }
 
-    // Import the main factory function from shared.ts for this schema
+    // Import the main factory function from factories.ts for this schema
     imports.push({
-      from: './shared.ts',
+      from: './factories.ts',
       named: [getFactoryFunctionName(schema.name)],
     });
 
@@ -391,7 +391,7 @@ function buildConfigFiles(
     });
   }
 
-  // Add shared.ts
+  // Add factories.ts
   if (analysis.usedSchemas.size > 0) {
     const sharedSchemaModels = Array.from(analysis.usedSchemas)
       .map((name) => schemas.get(name)!)
@@ -400,7 +400,7 @@ function buildConfigFiles(
     const sharedImports: Import[] = [];
 
     // Calculate relative path from config file to types file
-    const fromDir = path.dirname('src/mocks/config/shared.ts');
+    const fromDir = path.dirname('src/mocks/config/factories.ts');
     const relativePath = path.relative(fromDir, config.tsTypesPath);
 
     // Import all shared types
@@ -414,10 +414,10 @@ function buildConfigFiles(
     }
 
     files.push({
-      fileName: 'shared.ts',
-      filePath: 'src/mocks/config/shared.ts',
+      fileName: 'factories.ts',
+      filePath: 'src/mocks/config/factories.ts',
       imports: sharedImports,
-      schema: sharedSchemaModels[0], // Required by interface, but not used for shared.ts
+      schema: sharedSchemaModels[0], // Required by interface, but not used for factories.ts
       sharedSchemas: sharedSchemaModels, // All shared schemas
     });
   }

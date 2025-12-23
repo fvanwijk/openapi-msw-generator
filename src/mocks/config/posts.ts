@@ -1,7 +1,7 @@
 import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
-import { createPost } from './shared.ts';
+import { createPost } from './factories.ts';
 import type { Post } from '../../generated/placeholderApi.ts';
 
 export function mapToCollectionItem<TBody = Partial<Post>>(

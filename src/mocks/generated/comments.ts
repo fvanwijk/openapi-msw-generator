@@ -4,7 +4,7 @@ import { HttpResponse, http } from 'msw';
 import { commentSchema } from './schemas.ts';
 import type { Comment } from '../../generated/placeholderApi.ts';
 import { mapToQueryCondition } from '../config/comments.ts';
-import { createComment } from '../config/shared.ts';
+import { createComment } from '../config/factories.ts';
 
 export const commentCollection = new Collection({ schema: commentSchema });
 await commentCollection.createMany(3, (i) => createComment({ id: String(i + 1) }, i));

@@ -1,7 +1,7 @@
 import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
-import { createComment } from './shared.ts';
+import { createComment } from './factories.ts';
 import type { Comment } from '../../generated/placeholderApi.ts';
 
 export function mapToCollectionItem<TBody = Partial<Comment>>(

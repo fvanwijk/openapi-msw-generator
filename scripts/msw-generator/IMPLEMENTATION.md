@@ -69,7 +69,7 @@ src/mocks/
 │   └── ...
 └── config/
     ├── {schema}.ts              # Factory functions (editable by users)
-    ├── shared.ts                # Shared schema factories
+    ├── factories.ts                # Shared schema factories
     └── ...
 ```
 
@@ -183,7 +183,7 @@ Smart dependency tracking:
 
 - Recursively analyzes `$ref` references
 - Counts usage of each schema
-- Schemas used 2+ times → `shared.ts`
+- Schemas used 2+ times → `factories.ts`
 - Schemas used once → inlined in parent config
 - Only generates config files for schemas that need them
 

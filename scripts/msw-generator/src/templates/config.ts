@@ -107,7 +107,7 @@ export function generateConfigFile(
 ): string {
   const imports = generateImports(file.imports);
 
-  // Handle shared.ts specially - generate all shared schemas without mappers
+  // Handle factories.ts specially - generate all shared schemas without mappers
   if (file.sharedSchemas && file.sharedSchemas.length > 0) {
     const factories = file.sharedSchemas.map((schema) => generateFactory(schema)).join('\n\n');
     return `${imports}\n\n${factories}`;

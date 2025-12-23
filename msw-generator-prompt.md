@@ -266,7 +266,7 @@ For each schema:
 1. Find all `$ref` references
 2. Recursively collect dependencies
 3. Track usage count for each schema
-4. Schemas used 2+ times → shared.ts
+4. Schemas used 2+ times → factories.ts
 5. Schemas used once → inlined in parent config file
 
 ### Config File Generation
@@ -298,7 +298,7 @@ src/mocks/
 ├── config/
 │   ├── post.ts                 # Factory for Post schema (editable)
 │   ├── comment.ts              # Factory for Comment schema (editable)
-│   ├── shared.ts               # Factories for shared dependencies (editable)
+│   ├── factories.ts               # Factories for shared dependencies (editable)
 │   └── ...
 └── browser.ts                  # MSW setup (manual, not generated)
 ```
@@ -455,7 +455,7 @@ export const commentSchema = createSchema<Comment>();
 - Standard Schema V1 compliant format for @msw/data
 - Handler files import these schemas and create collections with `factory({ post: postSchema })`
 
-### 4. Shared File (`config/shared.ts`)
+### 4. Shared File (`config/factories.ts`)
 
 Contains factory functions for schemas used by multiple other schemas:
 
