@@ -56,15 +56,23 @@ ${propertyLines.join('\n')}
 export function generateMapper(schema: SchemaModel): string {
   const pascalName = toPascalCase(schema.name);
   const typeName = schema.tsType;
-  const isBinary = schema.type === 'binary';
-  const bodyType = isBinary ? typeName : `Partial<${typeName}>`;
-  return `export function mapToCollectionItem<TBody = ${bodyType}>(
+  const isObject = schema.type === 'object';
+  if (isObject) {
+    return `export function mapToCollectionItem<TBody extends Partial<${typeName}> = Partial<${typeName}>>(
   body: TBody,
   _params?: PathParams,
 ): ${typeName} {
-  return create${pascalName}(body as ${bodyType});
+  return create${pascalName}(body);
   // Customize this function to merge path params into the collection item:
   // return create${pascalName}({ ...body, id: params?.id });
+}`;
+  }
+
+  return `export function mapToCollectionItem<TBody extends ${typeName} = ${typeName}>(
+  body: TBody,
+  _params?: PathParams,
+): ${typeName} {
+  return body;
 }`;
 }
 

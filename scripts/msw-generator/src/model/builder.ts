@@ -171,6 +171,7 @@ function buildSchemaModels(
     models.set(name, {
       dependencies: Array.from(dep.dependencies),
       enumValues: schema.enum,
+      format: schema.format,
       name,
       needsConfig: dep.needsConfig,
       properties: Object.keys(properties).length > 0 ? properties : undefined,
@@ -378,10 +379,12 @@ function buildConfigFiles(
     }
 
     // Import the main factory function from factories.ts for this schema
-    imports.push({
-      from: './factories.ts',
-      named: [getFactoryFunctionName(schema.name)],
-    });
+    if (schema.type === 'object') {
+      imports.push({
+        from: './factories.ts',
+        named: [getFactoryFunctionName(schema.name)],
+      });
+    }
 
     files.push({
       fileName,
@@ -394,8 +397,11 @@ function buildConfigFiles(
   // Add factories.ts
   if (analysis.usedSchemas.size > 0) {
     const sharedSchemaModels = Array.from(analysis.usedSchemas)
-      .map((name) => schemas.get(name)!)
-      .filter(Boolean);
+      .map((name) => {
+        const schema = schemas.get(name);
+        return schema?.type === 'object' ? schema : undefined;
+      })
+      .filter((s) => !!s);
 
     const sharedImports: Import[] = [];
 

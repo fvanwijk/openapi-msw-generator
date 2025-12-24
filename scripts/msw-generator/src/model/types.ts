@@ -37,6 +37,7 @@ export interface HandlerModel {
 
 export interface SchemaModel {
   name: string;
+  format?: string;
   type?: string;
   tsType: string;
   properties?: Record<string, PropertyModel>;

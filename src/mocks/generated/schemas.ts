@@ -3,7 +3,7 @@
  * These schemas define the structure and validation of mock data entities
  */
 
-import type { Comment, Post } from '../../generated/placeholderApi.ts';
+import type { Attachment, Comment, Post } from '../../generated/placeholderApi.ts';
 
 export function createSchema<T>() {
   return {
@@ -21,5 +21,6 @@ export function createSchema<T>() {
   } as const;
 }
 
+export const attachmentSchema = createSchema<Attachment>();
 export const commentSchema = createSchema<Comment>();
 export const postSchema = createSchema<Post>();

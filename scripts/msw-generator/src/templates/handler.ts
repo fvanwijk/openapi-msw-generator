@@ -1,4 +1,10 @@
-import { generateImports, generateTypeParams, indent, joinLines } from './helpers.js';
+import {
+  formatPropertyValue,
+  generateImports,
+  generateTypeParams,
+  indent,
+  joinLines,
+} from './helpers.js';
 import type { HandlerFileModel, HandlerModel } from '../model/types.js';
 import {
   getCollectionName,
@@ -143,36 +149,41 @@ export function generateHandlerFile(file: HandlerFileModel): string {
 
   // Generate collection creation and preseeding
   let collectionCode = '';
-  if (file.collectionSchema && file.collectionSchemaModel) {
+  const schemaModel = file.collectionSchemaModel;
+  if (file.collectionSchema && schemaModel) {
     const schemaName = getSchemaVariableName(file.collectionSchema);
     const factoryName = getFactoryFunctionName(file.collectionSchema);
 
     // Start with empty line, then collection creation and preseeding as one block
     collectionCode = `\nexport const ${collectionName} = new Collection({ schema: ${schemaName} });`;
 
-    // Determine factory call based on schema type
-    const isBinary = file.collectionSchemaModel.type === 'binary';
     let factoryCall: string;
 
-    if (isBinary) {
-      // Binary schemas don't take object overrides
-      factoryCall = `${factoryName}(undefined, i)`;
-    } else {
+    if (schemaModel.type === 'object') {
       // Check if schema has an id property for object types
-      const idProperty = file.collectionSchemaModel.properties?.['id'];
-      factoryCall = `${factoryName}({}, i)`;
+      const idProperty = schemaModel.properties?.['id'];
+      factoryCall = `(i) => ${factoryName}({}, i)`;
 
       if (idProperty) {
         const idType = idProperty.type;
         if (idType === 'string') {
-          factoryCall = `${factoryName}({ id: String(i + 1) }, i)`;
+          factoryCall = `(i) => ${factoryName}({ id: String(i + 1) }, i)`;
         } else if (idType === 'number' || idType === 'integer') {
-          factoryCall = `${factoryName}({ id: i + 1 }, i)`;
+          factoryCall = `(i) => ${factoryName}({ id: i + 1 }, i)`;
         }
       }
+    } else {
+      factoryCall = `() => ${formatPropertyValue(
+        schemaModel.name,
+        schemaModel.type || 'string',
+        schemaModel.format,
+        {
+          enum: schemaModel.enumValues,
+        },
+      )}`;
     }
 
-    collectionCode += `\nawait ${collectionName}.createMany(3, (i) => ${factoryCall});\n`;
+    collectionCode += `\nawait ${collectionName}.createMany(3, ${factoryCall});\n`;
   }
 
   const handlers = file.handlers
