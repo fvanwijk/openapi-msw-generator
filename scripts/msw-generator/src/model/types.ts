@@ -16,9 +16,10 @@ export interface GenerationModel {
 
 export interface PathGroupModel extends PathGroup {
   handlers: HandlerModel[];
-  primarySchema?: string;
+  needsMapToCollectionItem: boolean;
+  needsMapToQueryCondition: boolean;
   pathParams: PathParam[];
-  needsMapToQuery: boolean;
+  primarySchema?: string;
 }
 
 export interface HandlerModel {

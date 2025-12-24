@@ -248,14 +248,18 @@ function buildPathGroupModels(
     }));
 
     // Check if we need mapToQueryCondition
-    const needsMapToQuery = handlers.some(
+    const needsMapToQueryCondition = handlers.some(
       (h) => ['get', 'put', 'patch', 'delete'].includes(h.method) && h.pathParams.length > 0,
+    );
+    const needsMapToCollectionItem = handlers.some(
+      (h) => ['post', 'put', 'patch'].includes(h.method) && h.pathParams.length > 0,
     );
 
     return {
       ...group,
       handlers,
-      needsMapToQuery,
+      needsMapToCollectionItem,
+      needsMapToQueryCondition,
       pathParams,
       primarySchema,
     };
@@ -300,20 +304,28 @@ function buildHandlerFiles(
       });
 
       // Combine mapToCollectionItem and mapToQueryCondition into one import
-      const configImports = ['mapToCollectionItem'];
-      if (group.needsMapToQuery) {
+      const configImports = [];
+      if (group.needsMapToCollectionItem) {
+        configImports.push('mapToCollectionItem');
+      }
+      if (group.needsMapToQueryCondition) {
         configImports.push('mapToQueryCondition');
       }
-      imports.push({
-        from: `../config/${group.identifier}.ts`,
-        named: configImports,
-      });
+      if (configImports.length) {
+        imports.push({
+          from: `../config/${group.identifier}.ts`,
+          named: configImports,
+        });
+      }
 
       // Import factory function from factories.ts (all dependencies are now shared)
-      imports.push({
-        from: '../config/factories.ts',
-        named: [getFactoryFunctionName(group.primarySchema)],
-      });
+      const schema = schemas.get(group.primarySchema);
+      if (schema?.type === 'object') {
+        imports.push({
+          from: '../config/factories.ts',
+          named: [getFactoryFunctionName(group.primarySchema)],
+        });
+      }
     }
 
     return {

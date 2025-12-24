@@ -27,10 +27,7 @@ export const getPostHandler = http.get<{ id: string }, never, Post>(
   '*/posts/:id',
   async ({ params }) => {
     const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-    if (!item) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    return HttpResponse.json(item);
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   },
 );
 

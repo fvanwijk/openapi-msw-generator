@@ -12,10 +12,7 @@ export const getAttachmentHandler = http.get<{ id: string }, never, Attachment>(
   '*attachments/:id',
   async ({ params }) => {
     const item = attachmentCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-    if (!item) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    return HttpResponse.json(item);
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   },
 );
 

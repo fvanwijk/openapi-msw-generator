@@ -47,24 +47,21 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
         // GET by ID (single item)
         usesParams = true;
         handlerBody = `const item = ${collectionName}.findFirst((q) => q.where(mapToQueryCondition(params)));
-  if (!item) {
-    return new HttpResponse(null, { status: 404 });
-  }
-  return HttpResponse.json(item);`;
+return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });`;
       } else if (isArray) {
         // GET collection (with or without filtering by params)
         if (hasParams) {
           usesParams = true;
           handlerBody = `const items = ${collectionName}.findMany((q) => q.where(mapToQueryCondition(params)));
-  return HttpResponse.json(items);`;
+return HttpResponse.json(items);`;
         } else {
           handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
-  return HttpResponse.json(items);`;
+return HttpResponse.json(items);`;
         }
       } else {
         // GET all (no params, not array - shouldn't happen but fallback)
         handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
-  return HttpResponse.json(items);`;
+return HttpResponse.json(items);`;
       }
     } else {
       handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
@@ -77,7 +74,7 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
       handlerBody = `const created = await ${collectionName}.create(mapToCollectionItem(body${
         hasParams ? ', params' : ''
       }));
-  return HttpResponse.json(created, { status: ${statusCode} });`;
+return HttpResponse.json(created, { status: ${statusCode} });`;
     } else {
       handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
     }

@@ -13,10 +13,7 @@ export const getCommentHandler = http.get<{ id: string }, never, Comment>(
   '*comments/:id',
   async ({ params }) => {
     const item = commentCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-    if (!item) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    return HttpResponse.json(item);
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   },
 );
 
