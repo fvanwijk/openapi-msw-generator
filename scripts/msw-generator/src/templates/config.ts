@@ -140,7 +140,10 @@ export function generateFactoriesFile(file: FactoriesFileModel): string {
   const imports = generateImports(file.imports);
 
   if (file.schemas.length > 0) {
-    const factories = file.schemas.map((schema) => generateFactory(schema)).join('\n\n');
+    const factories = file.schemas
+      .map((schema) => generateFactory(schema))
+      .toSorted()
+      .join('\n\n');
     return `${imports}\n\n${factories}`;
   }
 

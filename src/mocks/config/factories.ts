@@ -6,6 +6,18 @@ import type {
   User,
 } from '../../generated/placeholderApi.ts';
 
+export function createComment(overrides?: Partial<Comment>, i?: number): Comment {
+  return {
+    body: 'body',
+    email: 'email',
+    id: 'id',
+    name: 'name',
+    postId: 'postId',
+    user: createUser({}, i),
+    ...overrides,
+  };
+}
+
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
   return {
     attachment: new Blob(),
@@ -18,24 +30,6 @@ export function createPost(overrides?: Partial<Post>, i?: number): Post {
     tags: ['draft'],
     title: 'title',
     user: createUser({}, i),
-    userId: 0,
-    ...overrides,
-  };
-}
-
-export function createPostPutRequest(
-  overrides?: Partial<PostPutRequest>,
-  i?: number,
-): PostPutRequest {
-  return {
-    body: 'body',
-    category: 'tech',
-    comments: [createComment({}, i)],
-    highlightedComment: createComment({}, i),
-    id: 'id',
-    isPublic: false,
-    tags: ['draft'],
-    title: 'title',
     userId: 0,
     ...overrides,
   };
@@ -59,14 +53,20 @@ export function createPostPatchRequest(
   };
 }
 
-export function createComment(overrides?: Partial<Comment>, i?: number): Comment {
+export function createPostPutRequest(
+  overrides?: Partial<PostPutRequest>,
+  i?: number,
+): PostPutRequest {
   return {
     body: 'body',
-    email: 'email',
+    category: 'tech',
+    comments: [createComment({}, i)],
+    highlightedComment: createComment({}, i),
     id: 'id',
-    name: 'name',
-    postId: 'postId',
-    user: createUser({}, i),
+    isPublic: false,
+    tags: ['draft'],
+    title: 'title',
+    userId: 0,
     ...overrides,
   };
 }
