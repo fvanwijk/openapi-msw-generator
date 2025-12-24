@@ -82,6 +82,8 @@ export interface ConfigFileModel {
   filePath: string;
   schema: SchemaModel;
   imports: Import[];
+  requestSchemas?: SchemaModel[]; // For mapper function
+  // @deprecated
   sharedSchemas?: SchemaModel[]; // For factories.ts: multiple schemas in one file
 }
 

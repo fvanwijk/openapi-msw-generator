@@ -1,4 +1,10 @@
-import type { Comment, Post, PostRequest, User } from '../../generated/placeholderApi.ts';
+import type {
+  Comment,
+  Post,
+  PostPatchRequest,
+  PostPutRequest,
+  User,
+} from '../../generated/placeholderApi.ts';
 
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
   return {
@@ -17,7 +23,28 @@ export function createPost(overrides?: Partial<Post>, i?: number): Post {
   };
 }
 
-export function createPostRequest(overrides?: Partial<PostRequest>, i?: number): PostRequest {
+export function createPostPutRequest(
+  overrides?: Partial<PostPutRequest>,
+  i?: number,
+): PostPutRequest {
+  return {
+    body: 'body',
+    category: 'tech',
+    comments: [createComment({}, i)],
+    highlightedComment: createComment({}, i),
+    id: 'id',
+    isPublic: false,
+    tags: ['draft'],
+    title: 'title',
+    userId: 0,
+    ...overrides,
+  };
+}
+
+export function createPostPatchRequest(
+  overrides?: Partial<PostPatchRequest>,
+  i?: number,
+): PostPatchRequest {
   return {
     body: 'body',
     category: 'tech',

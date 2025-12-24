@@ -2,7 +2,12 @@ import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw';
 
 import { postSchema } from './schemas.ts';
-import type { Post, PostRequest } from '../../generated/placeholderApi.ts';
+import type {
+  Post,
+  PostPatchRequest,
+  PostPutRequest,
+  PostRequest,
+} from '../../generated/placeholderApi.ts';
 import { createPost } from '../config/factories.ts';
 import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
 
@@ -31,21 +36,32 @@ export const getPostHandler = http.get<{ id: string }, never, Post>(
   },
 );
 
-export const putPostHandler = http.put<{ id: string }, PostRequest, Post>(
+export const putPostHandler = http.put<{ id: string }, PostPutRequest, Post>(
   '*/posts/:id',
   async ({ params, request }) => {
     const body = await request.json();
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
       data(item) {
         const updated = mapToCollectionItem(body, params);
-        // eslint-disable-next-line @typescript-eslint/no-unused-vars
-        item = updated;
+        Object.keys(item).forEach((key) => delete item[key as keyof typeof item]);
+        Object.assign(item, updated);
       },
     });
-    if (!result) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    return HttpResponse.json(mapToCollectionItem(body, params));
+    return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
+  },
+);
+
+export const patchPostHandler = http.patch<{ id: string }, PostPatchRequest, Post>(
+  '*/posts/:id',
+  async ({ params, request }) => {
+    const body = await request.json();
+    const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
+      data(item) {
+        const updated = mapToCollectionItem(body, params);
+        Object.assign(item, updated);
+      },
+    });
+    return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
   },
 );
 
@@ -53,10 +69,9 @@ export const deletePostHandler = http.delete<{ id: string }, never, never>(
   '*/posts/:id',
   async ({ params }) => {
     const result = await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
-    if (!result) {
-      return new HttpResponse(null, { status: 404 });
-    }
-    return new HttpResponse(null, { status: 204 });
+    return result
+      ? new HttpResponse(null, { status: 204 })
+      : new HttpResponse(null, { status: 404 });
   },
 );
 
@@ -65,5 +80,6 @@ export const postsHandlers = [
   postPostsHandler,
   getPostHandler,
   putPostHandler,
+  patchPostHandler,
   deletePostHandler,
 ];

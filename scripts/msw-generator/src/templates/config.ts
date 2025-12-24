@@ -53,25 +53,29 @@ ${propertyLines.join('\n')}
 }`;
 }
 
-export function generateMapper(schema: SchemaModel): string {
-  const pascalName = toPascalCase(schema.name);
-  const typeName = schema.tsType;
-  const isObject = schema.type === 'object';
+export function generateMapper(
+  responseSchema: SchemaModel,
+  requestSchemas?: SchemaModel[],
+): string {
+  const pascalName = toPascalCase(responseSchema.name);
+  const typeNames =
+    requestSchemas?.map((schema) => schema.tsType).join(' | ') || responseSchema.tsType;
+  const isObject = responseSchema.type === 'object';
   if (isObject) {
-    return `export function mapToCollectionItem<TBody extends Partial<${typeName}> = Partial<${typeName}>>(
+    return `export function mapToCollectionItem<TBody extends Partial<${typeNames}> = Partial<${typeNames}>>(
   body: TBody,
   _params?: PathParams,
-): ${typeName} {
+): ${typeNames} {
   return create${pascalName}(body);
   // Customize this function to merge path params into the collection item:
   // return create${pascalName}({ ...body, id: params?.id });
 }`;
   }
 
-  return `export function mapToCollectionItem<TBody extends ${typeName} = ${typeName}>(
+  return `export function mapToCollectionItem<TBody extends ${typeNames} = ${typeNames}>(
   body: TBody,
   _params?: PathParams,
-): ${typeName} {
+): ${typeNames} {
   return body;
 }`;
 }
@@ -122,7 +126,7 @@ export function generateConfigFile(
   }
 
   // Generate mapper
-  const mapper = generateMapper(file.schema);
+  const mapper = generateMapper(file.schema, file.requestSchemas);
 
   // Generate converter if needed
   const converter = pathParams.length > 0 ? generateConverter(file.schema, pathParams) : '';

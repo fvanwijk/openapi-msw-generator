@@ -70,18 +70,18 @@ export interface Post {
 /**
  * Category of the post
  */
-export type PostRequestCategory = typeof PostRequestCategory[keyof typeof PostRequestCategory];
+export type PostPutRequestCategory = typeof PostPutRequestCategory[keyof typeof PostPutRequestCategory];
 
 
 // eslint-disable-next-line @typescript-eslint/no-redeclare
-export const PostRequestCategory = {
+export const PostPutRequestCategory = {
   tech: 'tech',
   lifestyle: 'lifestyle',
   education: 'education',
   entertainment: 'entertainment',
 } as const;
 
-export interface PostRequest {
+export interface PostPutRequest {
   /** ID of the post */
   id: string;
   /** Title of the post */
@@ -100,8 +100,45 @@ export interface PostRequest {
   /** Whether the post is public */
   isPublic: boolean;
   /** Category of the post */
-  category: PostRequestCategory;
+  category: PostPutRequestCategory;
   tags: Tag[];
+}
+
+/**
+ * Category of the post
+ */
+export type PostPatchRequestCategory = typeof PostPatchRequestCategory[keyof typeof PostPatchRequestCategory];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PostPatchRequestCategory = {
+  tech: 'tech',
+  lifestyle: 'lifestyle',
+  education: 'education',
+  entertainment: 'entertainment',
+} as const;
+
+export interface PostPatchRequest {
+  /** ID of the post */
+  id?: string;
+  /** Title of the post */
+  title?: string;
+  /** Body of the post */
+  body?: string;
+  /** ID of the user who created the post */
+  userId?: number;
+  /**
+   * Most important comment
+   * @nullable
+   */
+  highlightedComment?: Comment;
+  /** Comments on the post */
+  comments?: Comment[];
+  /** Whether the post is public */
+  isPublic?: boolean;
+  /** Category of the post */
+  category?: PostPatchRequestCategory;
+  tags?: Tag[];
 }
 
 export type Attachment = Blob;
@@ -149,7 +186,13 @@ export type GetPostsId404 = { [key: string]: unknown };
 
 export type PutPostsId404 = { [key: string]: unknown };
 
+export type PatchPostsId404 = { [key: string]: unknown };
+
 export type DeletePostsId404 = { [key: string]: unknown };
+
+export type GetCommentsId404 = { [key: string]: unknown };
+
+export type GetAttachmentsId404 = { [key: string]: unknown };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
@@ -547,7 +590,7 @@ export const getPutPostsIdUrl = (id: string,) => {
 }
 
 export const putPostsId = async (id: string,
-    postRequest: PostRequest, options?: RequestInit): Promise<Post> => {
+    postPutRequest: PostPutRequest, options?: RequestInit): Promise<Post> => {
   
   return customFetch<Post>(getPutPostsIdUrl(id),
   {      
@@ -555,7 +598,7 @@ export const putPostsId = async (id: string,
     method: 'PUT',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      postRequest,)
+      postPutRequest,)
   }
 );}
 
@@ -563,8 +606,8 @@ export const putPostsId = async (id: string,
 
 
 export const getPutPostsIdMutationOptions = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostPutRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostPutRequest}, TContext> => {
 
 const mutationKey = ['putPostsId'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -576,7 +619,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPostsId>>, {id: string;data: PostRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof putPostsId>>, {id: string;data: PostPutRequest}> = (props) => {
           const {id,data} = props ?? {};
 
           return  putPostsId(id,data,requestOptions)
@@ -588,22 +631,95 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PutPostsIdMutationResult = NonNullable<Awaited<ReturnType<typeof putPostsId>>>
-    export type PutPostsIdMutationBody = PostRequest
+    export type PutPostsIdMutationBody = PostPutRequest
     export type PutPostsIdMutationError = PutPostsId404
 
     /**
  * @summary Update a post
  */
 export const usePutPostsId = <TError = PutPostsId404,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof putPostsId>>, TError,{id: string;data: PostPutRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof putPostsId>>,
         TError,
-        {id: string;data: PostRequest},
+        {id: string;data: PostPutRequest},
         TContext
       > => {
 
       const mutationOptions = getPutPostsIdMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Partially update a post
+ */
+export const getPatchPostsIdUrl = (id: string,) => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/posts/${id}`
+}
+
+export const patchPostsId = async (id: string,
+    postPatchRequest: PostPatchRequest, options?: RequestInit): Promise<Post> => {
+  
+  return customFetch<Post>(getPatchPostsIdUrl(id),
+  {      
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      postPatchRequest,)
+  }
+);}
+
+
+
+
+export const getPatchPostsIdMutationOptions = <TError = PatchPostsId404,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchPostsId>>, TError,{id: string;data: PostPatchRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof patchPostsId>>, TError,{id: string;data: PostPatchRequest}, TContext> => {
+
+const mutationKey = ['patchPostsId'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof patchPostsId>>, {id: string;data: PostPatchRequest}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  patchPostsId(id,data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PatchPostsIdMutationResult = NonNullable<Awaited<ReturnType<typeof patchPostsId>>>
+    export type PatchPostsIdMutationBody = PostPatchRequest
+    export type PatchPostsIdMutationError = PatchPostsId404
+
+    /**
+ * @summary Partially update a post
+ */
+export const usePatchPostsId = <TError = PatchPostsId404,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof patchPostsId>>, TError,{id: string;data: PostPatchRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof patchPostsId>>,
+        TError,
+        {id: string;data: PostPatchRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getPatchPostsIdMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }
@@ -678,3 +794,308 @@ export const useDeletePostsId = <TError = DeletePostsId404,
 
       return useMutation(mutationOptions, queryClient);
     }
+    
+/**
+ * @summary Get a single comment
+ */
+export const getGetCommentsIdUrl = (id: string,) => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/comments/${id}`
+}
+
+export const getCommentsId = async (id: string, options?: RequestInit): Promise<Comment> => {
+  
+  return customFetch<Comment>(getGetCommentsIdUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetCommentsIdQueryKey = (id?: string,) => {
+    return [
+    `https://jsonplaceholder.typicode.com/comments/${id}`
+    ] as const;
+    }
+
+    
+export const getGetCommentsIdQueryOptions = <TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCommentsIdQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommentsId>>> = ({ signal }) => getCommentsId(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCommentsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getCommentsId>>>
+export type GetCommentsIdQueryError = GetCommentsId404
+
+
+export function useGetCommentsId<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCommentsId>>,
+          TError,
+          Awaited<ReturnType<typeof getCommentsId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommentsId<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCommentsId>>,
+          TError,
+          Awaited<ReturnType<typeof getCommentsId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommentsId<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single comment
+ */
+
+export function useGetCommentsId<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCommentsIdQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+export const getGetCommentsIdSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCommentsIdQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCommentsId>>> = ({ signal }) => getCommentsId(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCommentsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getCommentsId>>>
+export type GetCommentsIdSuspenseQueryError = GetCommentsId404
+
+
+export function useGetCommentsIdSuspense<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommentsIdSuspense<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCommentsIdSuspense<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single comment
+ */
+
+export function useGetCommentsIdSuspense<TData = Awaited<ReturnType<typeof getCommentsId>>, TError = GetCommentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getCommentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCommentsIdSuspenseQueryOptions(id,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+
+/**
+ * @summary Get a single attachment
+ */
+export const getGetAttachmentsIdUrl = (id: string,) => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/attachments/${id}`
+}
+
+export const getAttachmentsId = async (id: string, options?: RequestInit): Promise<Attachment> => {
+  
+  return customFetch<Attachment>(getGetAttachmentsIdUrl(id),
+  {      
+    ...options,
+    method: 'GET'
+    
+    
+  }
+);}
+
+
+
+
+
+export const getGetAttachmentsIdQueryKey = (id?: string,) => {
+    return [
+    `https://jsonplaceholder.typicode.com/attachments/${id}`
+    ] as const;
+    }
+
+    
+export const getGetAttachmentsIdQueryOptions = <TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttachmentsIdQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttachmentsId>>> = ({ signal }) => getAttachmentsId(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, enabled: !!(id), ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttachmentsIdQueryResult = NonNullable<Awaited<ReturnType<typeof getAttachmentsId>>>
+export type GetAttachmentsIdQueryError = GetAttachmentsId404
+
+
+export function useGetAttachmentsId<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttachmentsId>>,
+          TError,
+          Awaited<ReturnType<typeof getAttachmentsId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttachmentsId<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAttachmentsId>>,
+          TError,
+          Awaited<ReturnType<typeof getAttachmentsId>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttachmentsId<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single attachment
+ */
+
+export function useGetAttachmentsId<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttachmentsIdQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}
+
+
+
+export const getGetAttachmentsIdSuspenseQueryOptions = <TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAttachmentsIdQueryKey(id);
+
+  
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAttachmentsId>>> = ({ signal }) => getAttachmentsId(id, { signal, ...requestOptions });
+
+      
+
+      
+
+   return  { queryKey, queryFn, ...queryOptions} as UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAttachmentsIdSuspenseQueryResult = NonNullable<Awaited<ReturnType<typeof getAttachmentsId>>>
+export type GetAttachmentsIdSuspenseQueryError = GetAttachmentsId404
+
+
+export function useGetAttachmentsIdSuspense<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options: { query:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttachmentsIdSuspense<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAttachmentsIdSuspense<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Get a single attachment
+ */
+
+export function useGetAttachmentsIdSuspense<TData = Awaited<ReturnType<typeof getAttachmentsId>>, TError = GetAttachmentsId404>(
+ id: string, options?: { query?:Partial<UseSuspenseQueryOptions<Awaited<ReturnType<typeof getAttachmentsId>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient 
+ ):  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAttachmentsIdSuspenseQueryOptions(id,options)
+
+  const query = useSuspenseQuery(queryOptions, queryClient) as  UseSuspenseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  query.queryKey = queryOptions.queryKey ;
+
+  return query;
+}

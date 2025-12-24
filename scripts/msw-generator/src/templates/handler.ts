@@ -81,21 +81,18 @@ return HttpResponse.json(created, { status: ${statusCode} });`;
   } else if (method === 'put' || method === 'patch') {
     if (useCollection && collectionName) {
       usesParams = true;
-      const assignmentLogic =
-        method === 'put'
-          ? `// eslint-disable-next-line @typescript-eslint/no-unused-vars
-      item = updated;`
-          : 'Object.assign(item, updated);';
       handlerBody = `const result = await ${collectionName}.update((q) => q.where(mapToQueryCondition(params)), {
     data(item) {
       const updated = mapToCollectionItem(body, params);
-      ${assignmentLogic}
+      ${
+        method === 'put'
+          ? `Object.keys(item).forEach(key => delete item[key as keyof typeof item]);
+      `
+          : ''
+      }Object.assign(item, updated);
     },
   });
-  if (!result) {
-    return new HttpResponse(null, { status: 404 });
-  }
-  return HttpResponse.json(mapToCollectionItem(body, params));`;
+  return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });`;
     } else {
       handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
     }
@@ -103,10 +100,7 @@ return HttpResponse.json(created, { status: ${statusCode} });`;
     if (useCollection && collectionName) {
       usesParams = true;
       handlerBody = `const result = await ${collectionName}.delete((q) => q.where(mapToQueryCondition(params)));
-  if (!result) {
-    return new HttpResponse(null, { status: 404 });
-  }
-  return new HttpResponse(null, { status: 204 });`;
+  return result ? new HttpResponse(null, { status: 204 }) : new HttpResponse(null, { status: 404 });`;
     } else {
       handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
     }

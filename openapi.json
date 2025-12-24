@@ -110,7 +110,44 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/postRequest"
+                "$ref": "#/components/schemas/postPutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["post"],
+        "summary": "Partially update a post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postPatchRequest"
               }
             }
           },
@@ -308,7 +345,7 @@
           }
         }
       },
-      "postRequest": {
+      "postPutRequest": {
         "type": "object",
         "required": [
           "id",
@@ -321,6 +358,53 @@
           "category",
           "tags"
         ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          }
+        }
+      },
+      "postPatchRequest": {
+        "type": "object",
         "properties": {
           "id": {
             "type": "string",

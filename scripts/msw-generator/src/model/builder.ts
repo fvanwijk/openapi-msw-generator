@@ -367,11 +367,22 @@ function buildConfigFiles(
     const fromDir = path.dirname(filePath);
     const relativePath = path.relative(fromDir, config.tsTypesPath);
 
+    const requestSchemasSet = new Set<SchemaModel>();
+    for (const handler of pathGroup.handlers) {
+      if (handler.requestSchema) {
+        const reqSchema = schemas.get(handler.requestSchema);
+        if (reqSchema) {
+          requestSchemasSet.add(reqSchema);
+        }
+      }
+    }
+    const requestSchemas = Array.from(requestSchemasSet);
+
     // Import only the schema type
     imports.push({
       from: relativePath,
       isType: true,
-      named: [schema.tsType],
+      named: [...requestSchemas.map((s) => s.tsType), schema.tsType].toSorted(),
     });
 
     // Import PathParams type for mapToCollectionItem (always generated)
@@ -402,6 +413,7 @@ function buildConfigFiles(
       fileName,
       filePath,
       imports,
+      requestSchemas,
       schema,
     });
   }

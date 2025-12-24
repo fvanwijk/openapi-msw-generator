@@ -2,10 +2,10 @@ import type { Condition } from '@msw/data';
 import type { PathParams } from 'msw';
 
 import { createPost } from './factories.ts';
-import type { Post } from '../../generated/placeholderApi.ts';
+import type { Post, PostPatchRequest, PostPutRequest } from '../../generated/placeholderApi.ts';
 
-export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
-  body: TBody,
+export function mapToCollectionItem(
+  body: PostPutRequest | PostPatchRequest,
   _params?: PathParams,
 ): Post {
   return createPost(body);
