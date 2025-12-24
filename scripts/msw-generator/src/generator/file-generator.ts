@@ -63,12 +63,11 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
     // Skip if file exists and force is false
     if (existsSync(files.factories.filePath) && !config.force) {
       console.log(
-        `  Skipping ${files.factories.fileName} (already exists, use --force to overwrite)`,
+        `  Adding new factories to ${files.factories.fileName} (use --force to regenerate entire file)`,
       );
-    } else {
-      const content = generateFactoriesFile(files.factories);
-      await writeFile(files.factories.filePath, content);
     }
+    const content = generateFactoriesFile(files.factories, config.force);
+    await writeFile(files.factories.filePath, content);
   }
 
   // Generate schema file

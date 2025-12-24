@@ -8,7 +8,7 @@ import type {
 
 export function createComment(overrides?: Partial<Comment>, i?: number): Comment {
   return {
-    body: 'body',
+    body: 'COMMENTbody',
     email: 'email',
     id: 'id',
     name: 'name',
@@ -21,7 +21,7 @@ export function createComment(overrides?: Partial<Comment>, i?: number): Comment
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
   return {
     attachment: new Blob(),
-    body: 'body',
+    body: 'POSTbody',
     category: 'tech',
     comments: [createComment({}, i)],
     highlightedComment: createComment({}, i),
