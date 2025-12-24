@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type {
   ConfigFileModel,
+  FactoriesFileModel,
   GenerationModel,
   HandlerFileModel,
   HandlerModel,
@@ -131,7 +132,8 @@ export function buildGenerationModel(
 
   // Build file models
   const handlerFiles = buildHandlerFiles(pathGroupModels, schemaModels, config);
-  const configFiles = buildConfigFiles(schemaModels, analysis, config, pathGroupModels);
+  const configFiles = buildConfigFiles(schemaModels, config, pathGroupModels);
+  const factoryFile = buildFactoriesFile(schemaModels, analysis, config);
   const schemaFile = buildSchemaFile(pathGroupModels, config);
   const mainFile = buildMainFile(handlerFiles, config);
 
@@ -139,6 +141,7 @@ export function buildGenerationModel(
     config,
     files: {
       configs: configFiles,
+      factories: factoryFile,
       handlers: handlerFiles,
       main: mainFile,
       schemas: schemaFile,
@@ -344,7 +347,6 @@ function buildHandlerFiles(
 
 function buildConfigFiles(
   schemas: Map<string, SchemaModel>,
-  analysis: SchemaAnalysis,
   config: ResolvedConfig,
   pathGroupModels: PathGroupModel[],
 ): ConfigFileModel[] {
@@ -418,7 +420,14 @@ function buildConfigFiles(
     });
   }
 
-  // Add factories.ts
+  return files;
+}
+
+function buildFactoriesFile(
+  schemas: Map<string, SchemaModel>,
+  analysis: SchemaAnalysis,
+  config: ResolvedConfig,
+): FactoriesFileModel | undefined {
   if (analysis.usedSchemas.size > 0) {
     const sharedSchemaModels = Array.from(analysis.usedSchemas)
       .map((name) => {
@@ -443,16 +452,13 @@ function buildConfigFiles(
       });
     }
 
-    files.push({
+    return {
       fileName: 'factories.ts',
       filePath: 'src/mocks/config/factories.ts',
       imports: sharedImports,
-      schema: sharedSchemaModels[0], // Required by interface, but not used for factories.ts
-      sharedSchemas: sharedSchemaModels, // All shared schemas
-    });
+      schemas: sharedSchemaModels,
+    };
   }
-
-  return files;
 }
 
 function buildSchemaFile(pathGroups: PathGroupModel[], config: ResolvedConfig): SchemaFileModel {

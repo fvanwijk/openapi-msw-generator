@@ -70,6 +70,7 @@ async function main() {
     console.log('\nGeneration plan:');
     console.log(`  • ${model.files.handlers.length} handler files`);
     console.log(`  • ${model.files.configs.length} config files`);
+    console.log(`  • ${model.files.factories ? 1 : 'No'} factories file`);
     console.log(`  • 1 schema file`);
     console.log(`  • 1 main handler file`);
 

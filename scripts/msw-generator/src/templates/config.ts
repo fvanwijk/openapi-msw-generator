@@ -1,5 +1,5 @@
 import { formatPropertyValue, generateImports } from './helpers.js';
-import type { ConfigFileModel, SchemaModel } from '../model/types.js';
+import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../model/types.js';
 import { toPascalCase } from '../utils/string-utils.js';
 
 export function generateFactory(schema: SchemaModel): string {
@@ -119,12 +119,6 @@ export function generateConfigFile(
 ): string {
   const imports = generateImports(file.imports);
 
-  // Handle factories.ts specially - generate all shared schemas without mappers
-  if (file.sharedSchemas && file.sharedSchemas.length > 0) {
-    const factories = file.sharedSchemas.map((schema) => generateFactory(schema)).join('\n\n');
-    return `${imports}\n\n${factories}`;
-  }
-
   // Generate mapper
   const mapper = generateMapper(file.schema, file.requestSchemas);
 
@@ -140,4 +134,15 @@ export function generateConfigFile(
   }
 
   return parts.join('\n\n');
+}
+
+export function generateFactoriesFile(file: FactoriesFileModel): string {
+  const imports = generateImports(file.imports);
+
+  if (file.schemas.length > 0) {
+    const factories = file.schemas.map((schema) => generateFactory(schema)).join('\n\n');
+    return `${imports}\n\n${factories}`;
+  }
+
+  return '';
 }

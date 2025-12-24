@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import type { GenerationModel } from '../model/types.js';
-import { generateConfigFile } from '../templates/config.js';
+import { generateConfigFile, generateFactoriesFile } from '../templates/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
 import { generateSchemaFile } from '../templates/schema.js';
@@ -54,6 +54,21 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
 
     const content = generateConfigFile(file, pathParams);
     await writeFile(file.filePath, content);
+  }
+
+  if (files.factories) {
+    // Generate factories file
+    console.log('\nGenerating factories file...');
+
+    // Skip if file exists and force is false
+    if (existsSync(files.factories.filePath) && !config.force) {
+      console.log(
+        `  Skipping ${files.factories.fileName} (already exists, use --force to overwrite)`,
+      );
+    } else {
+      const content = generateFactoriesFile(files.factories);
+      await writeFile(files.factories.filePath, content);
+    }
   }
 
   // Generate schema file

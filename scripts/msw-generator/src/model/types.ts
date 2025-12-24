@@ -8,6 +8,7 @@ export interface GenerationModel {
   schemas: SchemaModelMap;
   files: {
     handlers: HandlerFileModel[];
+    factories?: FactoriesFileModel;
     configs: ConfigFileModel[];
     schemas: SchemaFileModel;
     main: MainFileModel;
@@ -80,11 +81,16 @@ export interface HandlerFileModel {
 export interface ConfigFileModel {
   fileName: string;
   filePath: string;
-  schema: SchemaModel;
+  schema: SchemaModel; // Primary schema for this config
   imports: Import[];
   requestSchemas?: SchemaModel[]; // For mapper function
-  // @deprecated
-  sharedSchemas?: SchemaModel[]; // For factories.ts: multiple schemas in one file
+}
+
+export interface FactoriesFileModel {
+  fileName: string;
+  filePath: string;
+  imports: Import[];
+  schemas: SchemaModel[];
 }
 
 export interface SchemaFileModel {
