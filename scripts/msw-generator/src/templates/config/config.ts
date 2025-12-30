@@ -1,8 +1,8 @@
 import fs from 'node:fs';
 
-import { formatPropertyValue, generateImports } from './helpers.js';
-import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../model/types.js';
-import { getFactoryFunctionName, toPascalCase } from '../utils/string-utils.js';
+import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../../model/types.js';
+import { getFactoryFunctionName, toPascalCase } from '../../utils/string-utils.js';
+import { formatPropertyValue, generateImports } from '../helpers.js';
 
 export function generateFactory(schema: SchemaModel): string {
   // Only generate factories for object and array types

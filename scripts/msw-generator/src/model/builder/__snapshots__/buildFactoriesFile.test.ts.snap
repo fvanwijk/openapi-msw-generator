@@ -1,0 +1,25 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildFactoriesFile > should build factories file model if used schemas exist 1`] = `
+{
+  "fileName": "factories.ts",
+  "filePath": "src/mocks/config/factories.ts",
+  "imports": [
+    {
+      "from": "../../../types.ts",
+      "isType": true,
+      "named": [
+        "Post",
+      ],
+    },
+  ],
+  "schemas": [
+    {
+      "dependencies": [],
+      "name": "Post",
+      "tsType": "Post",
+      "type": "object",
+    },
+  ],
+}
+`;

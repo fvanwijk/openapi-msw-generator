@@ -1,0 +1,46 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`buildConfigFiles > should build config files for path groups with primary schema 1`] = `
+[
+  {
+    "fileName": "pets.ts",
+    "filePath": "src/mocks/config/pets.ts",
+    "imports": [
+      {
+        "from": "../../../types.ts",
+        "isType": true,
+        "named": [
+          "Pet",
+        ],
+      },
+      {
+        "from": "msw",
+        "isType": true,
+        "named": [
+          "PathParams",
+        ],
+      },
+      {
+        "from": "./factories.ts",
+        "named": [
+          "createPet",
+        ],
+      },
+    ],
+    "requestSchemas": [
+      {
+        "dependencies": [],
+        "name": "Pet",
+        "tsType": "Pet",
+        "type": "object",
+      },
+    ],
+    "schema": {
+      "dependencies": [],
+      "name": "Pet",
+      "tsType": "Pet",
+      "type": "object",
+    },
+  },
+]
+`;

@@ -1,7 +1,7 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Integration Tests > Complete CRUD Operations > generates complete handler file with all HTTP verbs > complete-crud-config 1`] = `
-"import type { Post, Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
+"import type { Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
 import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 import { createPost } from './factories.ts';
@@ -145,7 +145,7 @@ export const postSchema = createSchema<Post>();"
 `;
 
 exports[`Integration Tests > Nested Resources > generates handlers for nested resource paths > nested-resources-config 1`] = `
-"import type { Post, Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
+"import type { Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
 import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 import { createPost } from './factories.ts';
@@ -260,7 +260,7 @@ export function createSchema<T>() {
 `;
 
 exports[`Integration Tests > POST-only Endpoints > generates handler for POST endpoint with no response schema > post-only-config 1`] = `
-"import type { NotificationRequest, NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
+"import type { NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
 import type { PathParams } from 'msw';
 import { createNotificationRequest } from './factories.ts';
 
@@ -279,6 +279,7 @@ exports[`Integration Tests > POST-only Endpoints > generates handler for POST en
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { notificationRequestSchema } from './schemas.ts';
+import { mapToCollectionItem } from '../config/notifications.ts';
 import { createNotificationRequest } from '../config/factories.ts';
 
 export const notificationRequestCollection = new Collection({ schema: notificationRequestSchema });
@@ -299,16 +300,33 @@ export const notificationsHandlers = [
 `;
 
 exports[`Integration Tests > Schema References and Enums > generates factories with proper enum and $ref handling > refs-and-enums-config 1`] = `
-"import type { Post } from '../../../../src/__tests__/fixtures/refs-and-enums-types.ts';
-import type { PathParams } from 'msw';
-import { createPost } from './factories.ts';
+"import type { Author, Post, Tag } from '../../../../src/__tests__/fixtures/refs-and-enums-types.ts';
 
-export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
-  body: TBody,
-  _params?: PathParams,
-): Post {
-  return createPost(body);
-  // Customize this function to merge path params into the collection item:
-  // return createPost({ ...body, id: params?.id });
+export function createAuthor(overrides?: Partial<Author>, _i?: number): Author {
+  return {
+    id: 'id',
+    name: 'name',
+    ...overrides,
+  };
+}
+
+export function createPost(overrides?: Partial<Post>, i?: number): Post {
+  return {
+    author: createAuthor({}, i),
+    id: 'id',
+    priority: 'low',
+    status: 'draft',
+    tags: [createTag({}, i)],
+    title: 'title',
+    ...overrides,
+  };
+}
+
+export function createTag(overrides?: Partial<Tag>, _i?: number): Tag {
+  return {
+    id: 'id',
+    label: 'label',
+    ...overrides,
+  };
 }"
 `;

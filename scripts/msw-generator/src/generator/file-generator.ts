@@ -2,7 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import type { GenerationModel } from '../model/types.js';
-import { generateConfigFile, generateFactoriesFile } from '../templates/config.js';
+import { generateConfigFile, generateFactoriesFile } from '../templates/config/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
 import { generateSchemaFile } from '../templates/schema.js';

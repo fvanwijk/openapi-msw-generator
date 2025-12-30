@@ -3,7 +3,7 @@
 import { cliToConfig, parseCLI, showHelp } from './cli.js';
 import { loadConfig } from './config/loader.js';
 import { generateFiles, runPostHooks } from './generator/file-generator.js';
-import { buildGenerationModel } from './model/builder.js';
+import { buildGenerationModel } from './model/builder/builder.js';
 import { validateModel } from './model/validator.js';
 import { parseOpenAPI, parseOpenAPISpec } from './parser/openapi-parser.js';
 import { groupHandlersByPath } from './parser/path-grouper.js';

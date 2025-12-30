@@ -50,7 +50,7 @@ export interface MediaTypeObject {
 }
 
 export interface SchemaObject {
-  type?: string;
+  type?: string; // TODO: string[] is already supported on properties but not on root level
   format?: string;
   properties?: Record<string, SchemaObject | ReferenceObject>;
   items?: SchemaObject | ReferenceObject;

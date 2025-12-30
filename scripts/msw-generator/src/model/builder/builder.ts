@@ -1,5 +1,17 @@
 import path from 'node:path';
 
+import type { ResolvedConfig } from '../../config/types.js';
+import type { PathGroup } from '../../parser/path-grouper.js';
+import { type SchemaAnalysis, extractRefName } from '../../parser/schema-analyzer.js';
+import type { ParsedSchema, SchemaObject } from '../../parser/types.js';
+import {
+  convertPathParams,
+  getConfigFileName,
+  getFactoryFunctionName,
+  getHandlerName,
+  getSchemaVariableName,
+  toPascalCase,
+} from '../../utils/string-utils.js';
 import type {
   ConfigFileModel,
   FactoriesFileModel,
@@ -12,19 +24,7 @@ import type {
   PropertyModel,
   SchemaFileModel,
   SchemaModel,
-} from './types.js';
-import type { ResolvedConfig } from '../config/types.js';
-import type { PathGroup } from '../parser/path-grouper.js';
-import { type SchemaAnalysis, extractRefName } from '../parser/schema-analyzer.js';
-import type { ParsedSchema, SchemaObject } from '../parser/types.js';
-import {
-  convertPathParams,
-  getConfigFileName,
-  getFactoryFunctionName,
-  getHandlerName,
-  getSchemaVariableName,
-  toPascalCase,
-} from '../utils/string-utils.js';
+} from '../types.js';
 
 /**
  * Recursively resolve the non-null type from a property schema.
@@ -50,19 +50,31 @@ export const resolveProperty = (
     return resolveProperty(prop.items, propName, schemas, true);
   }
 
+  // Enum wins from type
+  if (prop.enum) {
+    return { ...defaultPropModel, enum: prop.enum, isArray, type: 'enum' };
+  }
+
   // Singular type is resolved, return the final value
   if (prop.type && !Array.isArray(prop.type)) {
     return { ...defaultPropModel, isArray, type: prop.type };
-  }
-
-  if (prop.enum) {
-    return { ...defaultPropModel, enum: prop.enum, isArray, type: 'enum' };
   }
 
   if (prop.$ref) {
     // Try to resolve the referenced schema to determine its type
     const refName = extractRefName(prop.$ref);
     const referencedSchema = refName ? schemas.get(refName)?.schema : undefined;
+
+    // Enum reference
+    if (referencedSchema?.enum) {
+      return {
+        ...defaultPropModel,
+        enum: referencedSchema.enum,
+        isArray,
+        ref: refName,
+        type: 'enum',
+      };
+    }
 
     // Primitive reference
     if (referencedSchema?.type && referencedSchema.type !== 'object') {
@@ -73,17 +85,6 @@ export const resolveProperty = (
         isArray,
         ref: refName,
         type: referencedSchema.type,
-      };
-    }
-
-    // Enum reference
-    if (referencedSchema?.enum) {
-      return {
-        ...defaultPropModel,
-        enum: referencedSchema.enum,
-        isArray,
-        ref: refName,
-        type: 'enum',
       };
     }
 
@@ -133,7 +134,7 @@ export function buildGenerationModel(
   // Build file models
   const handlerFiles = buildHandlerFiles(pathGroupModels, schemaModels, config);
   const configFiles = buildConfigFiles(schemaModels, config, pathGroupModels);
-  const factoryFile = buildFactoriesFile(schemaModels, analysis, config);
+  const factoriesFile = buildFactoriesFile(schemaModels, analysis, config);
   const schemaFile = buildSchemaFile(pathGroupModels, config);
   const mainFile = buildMainFile(handlerFiles, config);
 
@@ -141,7 +142,7 @@ export function buildGenerationModel(
     config,
     files: {
       configs: configFiles,
-      factories: factoryFile,
+      factories: factoriesFile,
       handlers: handlerFiles,
       main: mainFile,
       schemas: schemaFile,
@@ -151,7 +152,7 @@ export function buildGenerationModel(
   };
 }
 
-function buildSchemaModels(
+export function buildSchemaModels(
   schemas: Map<string, ParsedSchema>,
   analysis: SchemaAnalysis,
 ): Map<string, SchemaModel> {
@@ -178,14 +179,14 @@ function buildSchemaModels(
       name,
       properties: Object.keys(properties).length > 0 ? properties : undefined,
       tsType: toPascalCase(name),
-      type: schema.type,
+      type: schema.type, // TODO: support more than object and array
     });
   }
 
   return models;
 }
 
-function buildPathGroupModels(
+export function buildPathGroupModels(
   pathGroups: PathGroup[],
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
@@ -248,12 +249,12 @@ function buildPathGroupModels(
       type,
     }));
 
-    // Check if we need mapToQueryCondition
     const needsMapToQueryCondition = handlers.some(
-      (h) => ['get', 'put', 'patch', 'delete'].includes(h.method) && h.pathParams.length > 0,
+      (h) => ['get', 'put', 'patch', 'delete'].includes(h.method) && h.pathParams.length > 0, // Request schema is not used in this mapper
     );
     const needsMapToCollectionItem = handlers.some(
-      (h) => ['post', 'put', 'patch'].includes(h.method) && h.pathParams.length > 0,
+      (h) =>
+        ['post', 'put', 'patch'].includes(h.method) && (h.pathParams.length > 0 || h.requestSchema),
     );
 
     return {
@@ -267,7 +268,7 @@ function buildPathGroupModels(
   });
 }
 
-function buildHandlerFiles(
+export function buildHandlerFiles(
   pathGroups: PathGroupModel[],
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
@@ -343,7 +344,7 @@ function buildHandlerFiles(
   return handlerFiles;
 }
 
-function buildConfigFiles(
+export function buildConfigFiles(
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
   pathGroupModels: PathGroupModel[],
@@ -379,11 +380,15 @@ function buildConfigFiles(
     }
     const requestSchemas = Array.from(requestSchemasSet);
 
+    // Ensure unique type names (avoid duplicates)
+    const typeNames = new Set<string>(requestSchemas.map((s) => s.tsType));
+    typeNames.add(schema.tsType);
+
     // Import only the schema type
     imports.push({
       from: relativePath,
       isType: true,
-      named: [...requestSchemas.map((s) => s.tsType), schema.tsType].toSorted(),
+      named: Array.from(typeNames).toSorted(),
     });
 
     // Import PathParams type for mapToCollectionItem (always generated)
@@ -422,7 +427,7 @@ function buildConfigFiles(
   return files;
 }
 
-function buildFactoriesFile(
+export function buildFactoriesFile(
   schemas: Map<string, SchemaModel>,
   analysis: SchemaAnalysis,
   config: ResolvedConfig,
@@ -460,7 +465,10 @@ function buildFactoriesFile(
   }
 }
 
-function buildSchemaFile(pathGroups: PathGroupModel[], config: ResolvedConfig): SchemaFileModel {
+export function buildSchemaFile(
+  pathGroups: PathGroupModel[],
+  config: ResolvedConfig,
+): SchemaFileModel {
   const schemaNames = new Set<string>();
 
   for (const group of pathGroups) {
@@ -493,7 +501,10 @@ function buildSchemaFile(pathGroups: PathGroupModel[], config: ResolvedConfig): 
   };
 }
 
-function buildMainFile(handlerFiles: HandlerFileModel[], config: ResolvedConfig): MainFileModel {
+export function buildMainFile(
+  handlerFiles: HandlerFileModel[],
+  config: ResolvedConfig,
+): MainFileModel {
   const imports: Import[] = [];
 
   // Import delay if needed

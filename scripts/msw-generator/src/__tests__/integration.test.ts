@@ -164,10 +164,10 @@ describe('Integration Tests', () => {
       const configDir = join(TEST_DIR, 'src/mocks/config');
 
       // Verify config file exists
-      expect(existsSync(join(configDir, 'posts.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'factories.ts'))).toBe(true);
 
       // Snapshot the config file to verify enum and $ref handling
-      const configContent = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'factories.ts'), 'utf-8');
       expect(configContent).toMatchSnapshot('refs-and-enums-config');
 
       // Verify the generated factory has:
@@ -465,19 +465,10 @@ describe('Integration Tests', () => {
   });
 
   describe('File Preservation', () => {
-    it('should not overwrite config files without force flag', () => {
-      // This test would need two runs of the generator
-      // First run creates files, second run should preserve them
-      // Testing this requires more complex setup, so marking as TODO
-      expect(true).toBe(true);
-    });
+    it.todo('should not overwrite config files without force flag');
   });
 
   describe('Post Hooks', () => {
-    it('should execute post hooks after generation', () => {
-      // Create a simple test to verify post hooks run
-      // This would require a working generation setup
-      expect(true).toBe(true);
-    });
+    it.todo('should execute post hooks after generation');
   });
 });

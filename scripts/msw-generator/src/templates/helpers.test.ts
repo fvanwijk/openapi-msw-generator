@@ -89,14 +89,6 @@ describe('templates/helpers', () => {
       expect(formatPropertyValue('active', 'boolean')).toBe('false');
     });
 
-    it('formats array properties', () => {
-      expect(formatPropertyValue('items', 'array')).toBe('[]');
-    });
-
-    it('formats object properties', () => {
-      expect(formatPropertyValue('meta', 'object')).toBe('{}');
-    });
-
     it('formats binary properties', () => {
       expect(formatPropertyValue('file', 'string', 'binary')).toBe('new Blob()');
     });
@@ -105,35 +97,31 @@ describe('templates/helpers', () => {
       expect(
         formatPropertyValue('status', 'enum', undefined, { enum: ['draft', 'published'] }),
       ).toBe("'draft'");
-      expect(formatPropertyValue('code', 'enum', undefined, { enum: [200, 404] })).toBe('200');
+      expect(formatPropertyValue('code', 'enum', undefined, { enum: ['404', '200'] })).toBe(
+        "'404'",
+      );
+
+      // Fallback to name if enum values are not provided
+      expect(formatPropertyValue('code', 'enum', undefined, { index: 3 })).toBe("'code 3'");
     });
 
     it('formats $ref properties', () => {
-      expect(formatPropertyValue('comment', 'object', undefined, { ref: 'Comment' })).toBe(
+      expect(formatPropertyValue('comment', 'ref', undefined, { ref: 'Comment' })).toBe(
         'createComment({}, _i)',
       );
-      // For $ref to enum, expect the first value directly
       expect(
-        formatPropertyValue('status', 'enum', undefined, {
-          enum: ['draft', 'published'],
-          ref: 'Status',
-        }),
-      ).toBe("'draft'");
+        formatPropertyValue('comment', 'ref', undefined, { indexParam: 'i', ref: 'Comment' }),
+      ).toBe('createComment({}, i)');
+      // For type ref without ref, fallback to object
+      expect(formatPropertyValue('status', 'ref')).toBe('{}');
     });
 
-    it('formats array of $ref properties', () => {
-      expect(formatPropertyValue('tags', 'array', undefined, { isArray: true, items: 'Tag' })).toBe(
-        '[createTag({}, _i)]',
-      );
-      // For array of $ref to enum, expect array with first value
-      expect(
-        formatPropertyValue('statuses', 'array', undefined, {
-          enum: ['draft', 'published'],
-          isArray: true,
-          items: 'Status',
-          itemsIsEnum: true,
-        }),
-      ).toBe("['draft']");
+    it('formats object properties', () => {
+      expect(formatPropertyValue('tags', 'object')).toBe('{}');
+    });
+
+    it('formats array properties', () => {
+      expect(formatPropertyValue('tags', 'array')).toBe('[]');
     });
   });
 
