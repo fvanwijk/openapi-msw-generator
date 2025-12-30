@@ -825,9 +825,6 @@ interface SchemaModel {
   tsType: string; // TypeScript type name
   properties?: Record<string, PropertyModel>;
   dependencies: string[]; // Direct $ref dependencies
-  usageCount: number; // How many schemas reference this
-  category: 'response' | 'request' | 'shared';
-  needsConfig: boolean; // Should generate config file
 }
 
 interface ConfigFile {

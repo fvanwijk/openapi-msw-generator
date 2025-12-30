@@ -176,11 +176,9 @@ function buildSchemaModels(
       enumValues: schema.enum,
       format: schema.format,
       name,
-      needsConfig: dep.needsConfig,
       properties: Object.keys(properties).length > 0 ? properties : undefined,
       tsType: toPascalCase(name),
       type: schema.type,
-      usageCount: dep.usageCount,
     });
   }
 
@@ -356,7 +354,8 @@ function buildConfigFiles(
     if (!pathGroup.primarySchema) continue;
 
     const schema = schemas.get(pathGroup.primarySchema);
-    if (!schema || !schema.needsConfig) continue;
+    if (!schema || (!pathGroup.needsMapToCollectionItem && !pathGroup.needsMapToQueryCondition))
+      continue;
 
     // Use the path group identifier for the file name
     const fileName = getConfigFileName(pathGroup.identifier);

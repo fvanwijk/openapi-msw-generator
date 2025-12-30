@@ -46,8 +46,6 @@ export interface SchemaModel {
   items?: SchemaModel;
   enumValues?: string[];
   dependencies: string[];
-  usageCount: number;
-  needsConfig: boolean;
 }
 
 export interface PropertyModel {

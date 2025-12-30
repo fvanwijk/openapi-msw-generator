@@ -1,25 +1,16 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Integration Tests > Complete CRUD Operations > generates complete handler file with all HTTP verbs > complete-crud-config 1`] = `
-"import type { Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
+"import type { Post, Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
 import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
+import { createPost } from './factories.ts';
 
-export function createPost(overrides?: Partial<Post>, _i?: number): Post {
-  return {
-    body: 'body',
-    id: 'id',
-    title: 'title',
-    userId: 0,
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
@@ -36,7 +27,8 @@ exports[`Integration Tests > Complete CRUD Operations > generates complete handl
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { postSchema } from './schemas.ts';
-import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/posts.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+import { createPost } from '../config/factories.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
@@ -45,7 +37,7 @@ export const getPostsHandler = http.get<never, never, Post[]>(
   '*/posts',
   async () => {
     const items = postCollection.findMany((q) => q.where({}));
-      return HttpResponse.json(items);
+    return HttpResponse.json(items);
   }
 );
 
@@ -54,7 +46,7 @@ export const postPostsHandler = http.post<never, Post, Post>(
   async ({ request }) => {
   const body = await request.json();
     const created = await postCollection.create(mapToCollectionItem(body));
-      return HttpResponse.json(created, { status: 201 });
+    return HttpResponse.json(created, { status: 201 });
   }
 );
 
@@ -62,10 +54,7 @@ export const getPostHandler = http.get<{ id: string }, never, Post>(
   '*/posts/:id',
   async ({ params }) => {
     const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-      if (!item) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return HttpResponse.json(item);
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -76,14 +65,11 @@ export const putPostHandler = http.put<{ id: string }, Post, Post>(
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
         data(item) {
           const updated = mapToCollectionItem(body, params);
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          item = updated;
+          Object.keys(item).forEach(key => delete item[key as keyof typeof item]);
+          Object.assign(item, updated);
         },
       });
-      if (!result) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return HttpResponse.json(mapToCollectionItem(body, params));
+      return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -97,10 +83,7 @@ export const patchPostHandler = http.patch<{ id: string }, Post, Post>(
           Object.assign(item, updated);
         },
       });
-      if (!result) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return HttpResponse.json(mapToCollectionItem(body, params));
+      return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -108,10 +91,7 @@ export const deletePostHandler = http.delete<{ id: string }, never, never>(
   '*/posts/:id',
   async ({ params }) => {
     const result = await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
-      if (!result) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return new HttpResponse(null, { status: 204 });
+      return result ? new HttpResponse(null, { status: 204 }) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -165,24 +145,16 @@ export const postSchema = createSchema<Post>();"
 `;
 
 exports[`Integration Tests > Nested Resources > generates handlers for nested resource paths > nested-resources-config 1`] = `
-"import type { Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
+"import type { Post, Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
 import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
+import { createPost } from './factories.ts';
 
-export function createPost(overrides?: Partial<Post>, _i?: number): Post {
-  return {
-    id: 'id',
-    title: 'title',
-    userId: 0,
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
@@ -199,7 +171,8 @@ exports[`Integration Tests > Nested Resources > generates handlers for nested re
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { postSchema } from './schemas.ts';
-import { mapToCollectionItem, mapToQueryCondition, createPost } from '../config/usersPosts.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/usersPosts.ts';
+import { createPost } from '../config/factories.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
@@ -208,7 +181,7 @@ export const getUsersPostsHandler = http.get<{ userId: string }, never, Post[]>(
   '*/users/:userId/posts',
   async ({ params }) => {
     const items = postCollection.findMany((q) => q.where(mapToQueryCondition(params)));
-      return HttpResponse.json(items);
+    return HttpResponse.json(items);
   }
 );
 
@@ -217,7 +190,7 @@ export const postUsersPostHandler = http.post<{ userId: string }, Post, Post>(
   async ({ params, request }) => {
   const body = await request.json();
     const created = await postCollection.create(mapToCollectionItem(body, params));
-      return HttpResponse.json(created, { status: 201 });
+    return HttpResponse.json(created, { status: 201 });
   }
 );
 
@@ -225,10 +198,7 @@ export const getUsersPostHandler = http.get<{ userId: string; postId: string }, 
   '*/users/:userId/posts/:postId',
   async ({ params }) => {
     const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
-      if (!item) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return HttpResponse.json(item);
+    return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -236,10 +206,7 @@ export const deleteUsersPostHandler = http.delete<{ userId: string; postId: stri
   '*/users/:userId/posts/:postId',
   async ({ params }) => {
     const result = await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
-      if (!result) {
-        return new HttpResponse(null, { status: 404 });
-      }
-      return new HttpResponse(null, { status: 204 });
+      return result ? new HttpResponse(null, { status: 204 }) : new HttpResponse(null, { status: 404 });
   }
 );
 
@@ -293,23 +260,15 @@ export function createSchema<T>() {
 `;
 
 exports[`Integration Tests > POST-only Endpoints > generates handler for POST endpoint with no response schema > post-only-config 1`] = `
-"import type { NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
+"import type { NotificationRequest, NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
 import type { PathParams } from 'msw';
+import { createNotificationRequest } from './factories.ts';
 
-export function createNotificationRequest(overrides?: Partial<NotificationRequest>, _i?: number): NotificationRequest {
-  return {
-    message: 'message',
-    priority: 'low',
-    to: 'to',
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<NotificationRequest>>(
+export function mapToCollectionItem<TBody extends Partial<NotificationRequest> = Partial<NotificationRequest>>(
   body: TBody,
   _params?: PathParams,
 ): NotificationRequest {
-  return createNotificationRequest(body as Partial<NotificationRequest>);
+  return createNotificationRequest(body);
   // Customize this function to merge path params into the collection item:
   // return createNotificationRequest({ ...body, id: params?.id });
 }"
@@ -320,7 +279,7 @@ exports[`Integration Tests > POST-only Endpoints > generates handler for POST en
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { notificationRequestSchema } from './schemas.ts';
-import { mapToCollectionItem, createNotificationRequest } from '../config/notifications.ts';
+import { createNotificationRequest } from '../config/factories.ts';
 
 export const notificationRequestCollection = new Collection({ schema: notificationRequestSchema });
 await notificationRequestCollection.createMany(3, (i) => createNotificationRequest({}, i));
@@ -330,7 +289,7 @@ export const postNotificationsHandler = http.post<never, NotificationRequest, ne
   async ({ request }) => {
   const body = await request.json();
     const created = await notificationRequestCollection.create(mapToCollectionItem(body));
-      return HttpResponse.json(created, { status: 204 });
+    return HttpResponse.json(created, { status: 204 });
   }
 );
 
@@ -340,44 +299,15 @@ export const notificationsHandlers = [
 `;
 
 exports[`Integration Tests > Schema References and Enums > generates factories with proper enum and $ref handling > refs-and-enums-config 1`] = `
-"import type { Author, Post, PostStatus, Tag } from '../../../../src/__tests__/fixtures/refs-and-enums-types.ts';
+"import type { Post } from '../../../../src/__tests__/fixtures/refs-and-enums-types.ts';
 import type { PathParams } from 'msw';
+import { createPost } from './factories.ts';
 
-
-
-export function createAuthor(overrides?: Partial<Author>, _i?: number): Author {
-  return {
-    id: 'id',
-    name: 'name',
-    ...overrides,
-  };
-}
-
-export function createTag(overrides?: Partial<Tag>, _i?: number): Tag {
-  return {
-    id: 'id',
-    label: 'label',
-    ...overrides,
-  };
-}
-
-export function createPost(overrides?: Partial<Post>, i?: number): Post {
-  return {
-    author: createAuthor({}, i),
-    id: 'id',
-    priority: 'low',
-    status: 'draft',
-    tags: [createTag({}, i)],
-    title: 'title',
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }"

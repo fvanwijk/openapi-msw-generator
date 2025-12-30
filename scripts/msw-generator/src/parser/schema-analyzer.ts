@@ -4,8 +4,6 @@ import { normalizeSchemaName } from '../utils/string-utils.js';
 export interface SchemaDependency {
   name: string;
   dependencies: Set<string>;
-  usageCount: number;
-  needsConfig: boolean;
 }
 
 export interface SchemaAnalysis {
@@ -28,29 +26,15 @@ export function analyzeSchemas(
     dependencies.set(name, {
       dependencies: new Set(),
       name,
-      needsConfig: false,
-      usageCount: 2,
     });
   }
 
-  // Collect all schema references from handlers
-  const responseSchemas = new Set<string>();
-  const requestSchemas = new Set<string>();
-  const postOnlySchemas = new Set<string>();
-
   for (const handler of handlers) {
     if (handler.responseSchema) {
-      responseSchemas.add(handler.responseSchema);
       usedSchemas.add(handler.responseSchema);
     }
     if (handler.requestSchema) {
-      requestSchemas.add(handler.requestSchema);
       usedSchemas.add(handler.requestSchema);
-
-      // Track POST-only request schemas
-      if (handler.method === 'post') {
-        postOnlySchemas.add(handler.requestSchema);
-      }
     }
   }
 
@@ -65,25 +49,6 @@ export function analyzeSchemas(
     // Track usage count for dependencies
     for (const depName of deps) {
       usedSchemas.add(depName);
-    }
-  }
-
-  // Categorize schemas
-  for (const [name, dep] of dependencies) {
-    if (responseSchemas.has(name)) {
-      dep.needsConfig = true;
-    } else if (postOnlySchemas.has(name)) {
-      dep.needsConfig = true; // POST schemas need config for collection
-    } else if (requestSchemas.has(name)) {
-      dep.needsConfig = false; // Non-POST request schemas don't need config
-    }
-  }
-
-  // Used schemas need config file (?)
-  // TODO: erhm... every path group needs config file?
-  for (const [name, dep] of dependencies) {
-    if (usedSchemas.has(name)) {
-      dep.needsConfig = true;
     }
   }
 
@@ -104,7 +69,7 @@ export function analyzeSchemas(
 /**
  * Recursively collects all schema dependencies (via $ref).
  */
-function collectDependencies(
+export function collectDependencies(
   schema: SchemaObject,
   allSchemas: Map<string, ParsedSchema>,
   visited = new Set<string>(),

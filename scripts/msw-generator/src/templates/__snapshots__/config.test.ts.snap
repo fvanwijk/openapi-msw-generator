@@ -3,19 +3,11 @@
 exports[`templates/config > generateConfigFile > generates complete config file 1`] = `
 "import type { Post } from '../../generated/placeholderApi.ts';
 
-export function createPost(overrides?: Partial<Post>, _i?: number): Post {
-  return {
-    id: 'id',
-    title: 'title',
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }
@@ -30,18 +22,11 @@ export function mapToQueryCondition(params: PathParams): Condition<Post> {
 exports[`templates/config > generateConfigFile > generates config file with inline dependencies 1`] = `
 "import type { Post, Tag } from '../../generated/placeholderApi.ts';
 
-export function createPost(overrides?: Partial<Post>, _i?: number): Post {
-  return {
-    id: 'id',
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }"
@@ -50,18 +35,11 @@ export function mapToCollectionItem<TBody = Partial<Post>>(
 exports[`templates/config > generateConfigFile > generates config file without path params converter 1`] = `
 "
 
-export function createPost(overrides?: Partial<Post>, _i?: number): Post {
-  return {
-    title: 'title',
-    ...overrides,
-  };
-}
-
-export function mapToCollectionItem<TBody = Partial<Post>>(
+export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }"
@@ -98,11 +76,7 @@ exports[`templates/config > generateFactory > generates factory for array type 1
 }"
 `;
 
-exports[`templates/config > generateFactory > generates factory for binary type 1`] = `
-"export function createFile(overrides?: File, _i?: number): File {
-  return overrides ?? new Blob();
-}"
-`;
+exports[`templates/config > generateFactory > generates factory for binary type 1`] = `""`;
 
 exports[`templates/config > generateFactory > generates factory for enum type 1`] = `""`;
 
@@ -117,18 +91,14 @@ exports[`templates/config > generateFactory > generates factory for object type 
 }"
 `;
 
-exports[`templates/config > generateFactory > generates factory for primitive type 1`] = `
-"export function createName(overrides?: Partial<Name>): Name {
-  return overrides as Name ?? '';
-}"
-`;
+exports[`templates/config > generateFactory > generates factory for primitive type 1`] = `""`;
 
 exports[`templates/config > generateMapper > generates mapToCollectionItem function 1`] = `
-"export function mapToCollectionItem<TBody = Partial<Post>>(
+"export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
   body: TBody,
   _params?: PathParams,
 ): Post {
-  return createPost(body as Partial<Post>);
+  return createPost(body);
   // Customize this function to merge path params into the collection item:
   // return createPost({ ...body, id: params?.id });
 }"
