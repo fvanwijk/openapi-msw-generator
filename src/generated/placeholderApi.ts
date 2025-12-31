@@ -70,6 +70,43 @@ export interface Post {
 /**
  * Category of the post
  */
+export type PostPostRequestCategory = typeof PostPostRequestCategory[keyof typeof PostPostRequestCategory];
+
+
+// eslint-disable-next-line @typescript-eslint/no-redeclare
+export const PostPostRequestCategory = {
+  tech: 'tech',
+  lifestyle: 'lifestyle',
+  education: 'education',
+  entertainment: 'entertainment',
+} as const;
+
+export interface PostPostRequest {
+  /** ID of the post */
+  id: string;
+  /** Title of the post */
+  title: string;
+  /** Body of the post */
+  body: string;
+  /** ID of the user who created the post */
+  userId: number;
+  /**
+   * Most important comment
+   * @nullable
+   */
+  highlightedComment: Comment;
+  /** Comments on the post */
+  comments: Comment[];
+  /** Whether the post is public */
+  isPublic: boolean;
+  /** Category of the post */
+  category: PostPostRequestCategory;
+  tags: Tag[];
+}
+
+/**
+ * Category of the post
+ */
 export type PostPutRequestCategory = typeof PostPutRequestCategory[keyof typeof PostPutRequestCategory];
 
 
@@ -363,7 +400,7 @@ export const getPostPostsUrl = () => {
   return `https://jsonplaceholder.typicode.com/posts`
 }
 
-export const postPosts = async (postRequest: PostRequest, options?: RequestInit): Promise<Post> => {
+export const postPosts = async (postPostRequest: PostPostRequest, options?: RequestInit): Promise<Post> => {
   
   return customFetch<Post>(getPostPostsUrl(),
   {      
@@ -371,7 +408,7 @@ export const postPosts = async (postRequest: PostRequest, options?: RequestInit)
     method: 'POST',
     headers: { 'Content-Type': 'application/json', ...options?.headers },
     body: JSON.stringify(
-      postRequest,)
+      postPostRequest,)
   }
 );}
 
@@ -379,8 +416,8 @@ export const postPosts = async (postRequest: PostRequest, options?: RequestInit)
 
 
 export const getPostPostsMutationOptions = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
-): UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext> => {
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostPostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostPostRequest}, TContext> => {
 
 const mutationKey = ['postPosts'];
 const {mutation: mutationOptions, request: requestOptions} = options ?
@@ -392,7 +429,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
       
 
 
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPosts>>, {data: PostRequest}> = (props) => {
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPosts>>, {data: PostPostRequest}> = (props) => {
           const {data} = props ?? {};
 
           return  postPosts(data,requestOptions)
@@ -404,18 +441,18 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
   return  { mutationFn, ...mutationOptions }}
 
     export type PostPostsMutationResult = NonNullable<Awaited<ReturnType<typeof postPosts>>>
-    export type PostPostsMutationBody = PostRequest
+    export type PostPostsMutationBody = PostPostRequest
     export type PostPostsMutationError = unknown
 
     /**
  * @summary Create a new post
  */
 export const usePostPosts = <TError = unknown,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPosts>>, TError,{data: PostPostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
  , queryClient?: QueryClient): UseMutationResult<
         Awaited<ReturnType<typeof postPosts>>,
         TError,
-        {data: PostRequest},
+        {data: PostPostRequest},
         TContext
       > => {
 

@@ -3,10 +3,7 @@ import type { PathParams } from 'msw';
 
 import type { Attachment } from '../../generated/placeholderApi.ts';
 
-export function mapToCollectionItem<TBody extends Attachment = Attachment>(
-  body: TBody,
-  _params?: PathParams,
-): Attachment {
+export function mapToCollectionItem(body: Attachment, _params?: PathParams): Attachment {
   return body;
 }
 

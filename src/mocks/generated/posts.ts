@@ -5,8 +5,8 @@ import { postSchema } from './schemas.ts';
 import type {
   Post,
   PostPatchRequest,
+  PostPostRequest,
   PostPutRequest,
-  PostRequest,
 } from '../../generated/placeholderApi.ts';
 import { createPost } from '../config/factories.ts';
 import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
@@ -19,7 +19,7 @@ export const getPostsHandler = http.get<never, never, Post[]>('*/posts', async (
   return HttpResponse.json(items);
 });
 
-export const postPostsHandler = http.post<never, PostRequest, Post>(
+export const postPostsHandler = http.post<never, PostPostRequest, Post>(
   '*/posts',
   async ({ request }) => {
     const body = await request.json();

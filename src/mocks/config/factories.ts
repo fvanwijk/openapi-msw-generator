@@ -2,13 +2,14 @@ import type {
   Comment,
   Post,
   PostPatchRequest,
+  PostPostRequest,
   PostPutRequest,
   User,
 } from '../../generated/placeholderApi.ts';
 
 export function createComment(overrides?: Partial<Comment>, i?: number): Comment {
   return {
-    body: 'COMMENTbody',
+    body: 'body',
     email: 'email',
     id: 'id',
     name: 'name',
@@ -21,7 +22,7 @@ export function createComment(overrides?: Partial<Comment>, i?: number): Comment
 export function createPost(overrides?: Partial<Post>, i?: number): Post {
   return {
     attachment: new Blob(),
-    body: 'POSTbody',
+    body: 'body',
     category: 'tech',
     comments: [createComment({}, i)],
     highlightedComment: createComment({}, i),
@@ -39,6 +40,24 @@ export function createPostPatchRequest(
   overrides?: Partial<PostPatchRequest>,
   i?: number,
 ): PostPatchRequest {
+  return {
+    body: 'body',
+    category: 'tech',
+    comments: [createComment({}, i)],
+    highlightedComment: createComment({}, i),
+    id: 'id',
+    isPublic: false,
+    tags: ['draft'],
+    title: 'title',
+    userId: 0,
+    ...overrides,
+  };
+}
+
+export function createPostPostRequest(
+  overrides?: Partial<PostPostRequest>,
+  i?: number,
+): PostPostRequest {
   return {
     body: 'body',
     category: 'tech',

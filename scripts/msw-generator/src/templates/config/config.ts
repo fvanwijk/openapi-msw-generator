@@ -59,25 +59,25 @@ export function generateMapper(
   responseSchema: SchemaModel,
   requestSchemas?: SchemaModel[],
 ): string {
-  const pascalName = toPascalCase(responseSchema.name);
+  const functionName = getFactoryFunctionName(responseSchema.name);
   const typeNames =
     requestSchemas?.map((schema) => schema.tsType).join(' | ') || responseSchema.tsType;
   const isObject = responseSchema.type === 'object';
   if (isObject) {
-    return `export function mapToCollectionItem<TBody extends Partial<${typeNames}> = Partial<${typeNames}>>(
-  body: TBody,
+    return `export function mapToCollectionItem(
+  body: ${typeNames},
   _params?: PathParams,
-): ${typeNames} {
-  return create${pascalName}(body);
+): ${responseSchema.tsType} {
+  return ${functionName}(body);
   // Customize this function to merge path params into the collection item:
-  // return create${pascalName}({ ...body, id: params?.id });
+  // return ${functionName}({ ...body, id: params?.id });
 }`;
   }
 
-  return `export function mapToCollectionItem<TBody extends ${typeNames} = ${typeNames}>(
-  body: TBody,
+  return `export function mapToCollectionItem(
+  body: ${typeNames},
   _params?: PathParams,
-): ${typeNames} {
+): ${responseSchema.tsType} {
   return body;
 }`;
 }
