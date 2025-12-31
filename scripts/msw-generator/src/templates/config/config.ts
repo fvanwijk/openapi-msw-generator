@@ -1,5 +1,7 @@
 import fs from 'node:fs';
 
+import * as ts from 'typescript';
+
 import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../../model/types.js';
 import { getFactoryFunctionName, toPascalCase } from '../../utils/string-utils.js';
 import { formatPropertyValue, generateImports } from '../helpers.js';
@@ -140,44 +142,71 @@ export function generateConfigFile(
 
 export function generateFactoriesFile(file: FactoriesFileModel, force: boolean): string {
   const imports = generateImports(file.imports);
-
-  // Read existing factories from factories.ts
-  // Use a robust regex to match all exported factory functions and map them by schema name, storing the full function code
-  const existingFactories = new Map<string, string>();
-  try {
-    const factoriesContent = fs.readFileSync(file.filePath, 'utf-8');
-    // matches from export function ... to the next closing brace at line start
-    const exportRegex = /export function (create(\w+))\([^]*?^\}/gm;
-    let match;
-    while ((match = exportRegex.exec(factoriesContent)) !== null) {
-      // match[2] is the schema name in PascalCase, match[0] is the full function code
-      existingFactories.set(match[2], match[0].trimEnd());
+  if (force) {
+    // Regenerate all factories, ignore existing file
+    if (file.schemas.length > 0) {
+      const factories = file.schemas
+        .map((schema) => generateFactory(schema))
+        .toSorted()
+        .join('\n\n');
+      return `${imports}\n\n${factories}`;
     }
+    return '';
+  }
+
+  // Not force: use TypeScript AST to remove all exported factories and collect them
+  let factoriesContent = '';
+  try {
+    factoriesContent = fs.readFileSync(file.filePath, 'utf-8');
   } catch {
-    // If file doesn't exist, treat as no factories
+    factoriesContent = '';
   }
 
-  if (file.schemas.length > 0) {
-    const result = file.schemas.reduce(
-      (acc, schema) => {
-        const schemaPascal = toPascalCase(schema.name);
-        if (existingFactories.has(schemaPascal) && !force) {
-          acc.replaced++;
-          acc.factories.push(existingFactories.get(schemaPascal)!);
-        } else {
-          acc.generated++;
-          acc.factories.push(generateFactory(schema));
-        }
-        return acc;
-      },
-      { factories: [] as string[], generated: 0, replaced: 0 },
-    );
-    const factories = result.factories.toSorted().join('\n\n');
-    console.log(
-      `  Reused ${result.replaced} existing factory function(s). Generated ${result.generated} new factory function(s).`,
-    );
-    return `${imports}\n\n${factories}`;
-  }
+  const tsSource = ts.createSourceFile(
+    file.filePath,
+    factoriesContent,
+    ts.ScriptTarget.Latest,
+    true,
+  );
 
-  return '';
+  // Collect all exported factory function nodes and their code
+  const existingFactoriesMap = new Map<string, string>();
+  const removalSpans: Array<{ start: number; end: number }> = [];
+  tsSource.forEachChild((node: ts.Node) => {
+    if (
+      ts.isFunctionDeclaration(node) &&
+      node.modifiers?.some((m) => ts.isModifier(m) && m.kind === ts.SyntaxKind.ExportKeyword) &&
+      node.name?.text.startsWith('create')
+    ) {
+      const schemaName = node.name.text.replace(/^create/, '');
+      const start = node.getFullStart();
+      const end = node.getEnd();
+      existingFactoriesMap.set(schemaName, factoriesContent.slice(start, end).trimEnd());
+      removalSpans.push({ end, start });
+    }
+  });
+
+  // Remove all factory function code from the file content
+  let cleanedContent = factoriesContent;
+  // Remove from end to start to avoid messing up indices
+  removalSpans
+    .sort((a, b) => b.start - a.start)
+    .forEach(({ start, end }) => {
+      cleanedContent = cleanedContent.slice(0, start) + cleanedContent.slice(end);
+    });
+
+  // For each schema, use existing factory if present, else generate
+  const factories = file.schemas
+    .map((schema) => {
+      const schemaPascal = toPascalCase(schema.name);
+      return existingFactoriesMap.get(schemaPascal) || generateFactory(schema);
+    })
+    .toSorted()
+    .join('\n\n');
+
+  // Remove trailing whitespace and ensure at least one blank line before factories
+  cleanedContent = cleanedContent.trimEnd();
+  let content = cleanedContent ? cleanedContent + '\n\n' : '';
+  content += factories;
+  return content.trim();
 }
