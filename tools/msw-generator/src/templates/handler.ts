@@ -98,9 +98,14 @@ return HttpResponse.json(created, { status: ${statusCode} });`;
     }
   } else if (method === 'delete') {
     if (useCollection && collectionName) {
-      usesParams = true;
-      handlerBody = `const result = await ${collectionName}.delete((q) => q.where(mapToQueryCondition(params)));
+      if (hasParams) {
+        usesParams = true;
+        handlerBody = `const result = await ${collectionName}.delete((q) => q.where(mapToQueryCondition(params)));
   return result ? new HttpResponse(null, { status: 204 }) : new HttpResponse(null, { status: 404 });`;
+      } else {
+        handlerBody = `await ${collectionName}.deleteMany((q) => q.where({}));
+return new HttpResponse(null, { status: 204 });`;
+      }
     } else {
       handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
     }

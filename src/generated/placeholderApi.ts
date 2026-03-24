@@ -104,6 +104,11 @@ export interface PostPostRequest {
   tags: Tag[];
 }
 
+export interface PostBulkPostRequest {
+  /** List of posts to create */
+  posts: Post[];
+}
+
 /**
  * Category of the post
  */
@@ -457,6 +462,149 @@ export const usePostPosts = <TError = unknown,
       > => {
 
       const mutationOptions = getPostPostsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Delete all posts
+ */
+export const getDeletePostsUrl = () => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/posts`
+}
+
+export const deletePosts = async ( options?: RequestInit): Promise<void> => {
+  
+  return customFetch<void>(getDeletePostsUrl(),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeletePostsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosts>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePosts>>, TError,void, TContext> => {
+
+const mutationKey = ['deletePosts'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePosts>>, void> = () => {
+          
+
+          return  deletePosts(requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePostsMutationResult = NonNullable<Awaited<ReturnType<typeof deletePosts>>>
+    
+    export type DeletePostsMutationError = unknown
+
+    /**
+ * @summary Delete all posts
+ */
+export const useDeletePosts = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePosts>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePosts>>,
+        TError,
+        void,
+        TContext
+      > => {
+
+      const mutationOptions = getDeletePostsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
+ * @summary Create multiple new posts
+ */
+export const getPostPostsBulkUrl = () => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/posts/bulk`
+}
+
+export const postPostsBulk = async (postBulkPostRequest: PostBulkPostRequest, options?: RequestInit): Promise<void> => {
+  
+  return customFetch<void>(getPostPostsBulkUrl(),
+  {      
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(
+      postBulkPostRequest,)
+  }
+);}
+
+
+
+
+export const getPostPostsBulkMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPostsBulk>>, TError,{data: PostBulkPostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof postPostsBulk>>, TError,{data: PostBulkPostRequest}, TContext> => {
+
+const mutationKey = ['postPostsBulk'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof postPostsBulk>>, {data: PostBulkPostRequest}> = (props) => {
+          const {data} = props ?? {};
+
+          return  postPostsBulk(data,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PostPostsBulkMutationResult = NonNullable<Awaited<ReturnType<typeof postPostsBulk>>>
+    export type PostPostsBulkMutationBody = PostBulkPostRequest
+    export type PostPostsBulkMutationError = unknown
+
+    /**
+ * @summary Create multiple new posts
+ */
+export const usePostPostsBulk = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof postPostsBulk>>, TError,{data: PostBulkPostRequest}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof postPostsBulk>>,
+        TError,
+        {data: PostBulkPostRequest},
+        TContext
+      > => {
+
+      const mutationOptions = getPostPostsBulkMutationOptions(options);
 
       return useMutation(mutationOptions, queryClient);
     }

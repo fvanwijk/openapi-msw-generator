@@ -123,15 +123,15 @@ describe('Integration Tests', () => {
       const configDir = join(TEST_DIR, 'src/mocks/config');
 
       // Verify nested resource file was created
-      expect(existsSync(join(generatedDir, 'usersPosts.ts'))).toBe(true);
-      expect(existsSync(join(configDir, 'usersPosts.ts'))).toBe(true);
+      expect(existsSync(join(generatedDir, 'userPosts.ts'))).toBe(true);
+      expect(existsSync(join(configDir, 'userPosts.ts'))).toBe(true);
 
       // Snapshot the handler file
-      const handlersContent = readFileSync(join(generatedDir, 'usersPosts.ts'), 'utf-8');
+      const handlersContent = readFileSync(join(generatedDir, 'userPosts.ts'), 'utf-8');
       expect(handlersContent).toMatchSnapshot('nested-resources-handlers');
 
       // Snapshot the config file
-      const configContent = readFileSync(join(configDir, 'usersPosts.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'userPosts.ts'), 'utf-8');
       expect(configContent).toMatchSnapshot('nested-resources-config');
     });
   });
@@ -455,12 +455,97 @@ describe('Integration Tests', () => {
 
       // Verify nested resource file was created (generator creates in src/mocks/)
       const generatedDir = join(TEST_DIR, 'src/mocks/generated');
-      expect(existsSync(join(generatedDir, 'postsComments.ts'))).toBe(true);
+      expect(existsSync(join(generatedDir, 'postComments.ts'))).toBe(true);
 
       // Verify handler file contains path parameters
-      const handlerContent = readFileSync(join(generatedDir, 'postsComments.ts'), 'utf-8');
+      const handlerContent = readFileSync(join(generatedDir, 'postComments.ts'), 'utf-8');
       expect(handlerContent).toContain('mapToQueryCondition');
       expect(handlerContent).toContain('params');
+    });
+
+    it('should generate collection-backed delete handlers for nested delete-only resources', () => {
+      const openApiPath = join(TEST_DIR, 'openapi.json');
+      writeFileSync(
+        openApiPath,
+        JSON.stringify({
+          components: {
+            schemas: {
+              comment: {
+                properties: {
+                  id: { type: 'string' },
+                  postId: { type: 'string' },
+                  text: { type: 'string' },
+                },
+                required: ['id', 'postId', 'text'],
+                type: 'object',
+              },
+            },
+          },
+          info: { title: 'Test API', version: '1.0.0' },
+          openapi: '3.0.0',
+          paths: {
+            '/posts/{id}/comments': {
+              delete: {
+                operationId: 'DeletePostComments',
+                parameters: [
+                  { in: 'path', name: 'id', required: true, schema: { type: 'string' } },
+                ],
+                responses: {
+                  '204': {
+                    description: 'Deleted',
+                  },
+                },
+              },
+            },
+          },
+        }),
+      );
+
+      const typesPath = join(TEST_DIR, 'types.ts');
+      writeFileSync(
+        typesPath,
+        `export interface Comment {
+  id: string;
+  postId: string;
+  text: string;
+}`,
+      );
+
+      const configPath = join(TEST_DIR, 'test.config.ts');
+      writeFileSync(
+        configPath,
+        `export default {
+  openApiPath: '${openApiPath}',
+  tsTypesPath: '${typesPath}',
+  clean: true,
+  force: true,
+};`,
+      );
+
+      const generatorDir = resolve(__dirname, '../..');
+      execSync(`node ${join(generatorDir, 'dist/index.js')} --config ${configPath}`, {
+        cwd: TEST_DIR,
+        encoding: 'utf-8',
+        stdio: 'pipe',
+      });
+
+      const generatedDir = join(TEST_DIR, 'src/mocks/generated');
+      const configDir = join(TEST_DIR, 'src/mocks/config');
+      const handlerContent = readFileSync(join(generatedDir, 'postComments.ts'), 'utf-8');
+      const configContent = readFileSync(join(configDir, 'postComments.ts'), 'utf-8');
+
+      expect(handlerContent).toContain("import { Collection } from '@msw/data';");
+      expect(handlerContent).toContain("import { commentSchema } from './schemas.ts';");
+      expect(handlerContent).toContain(
+        "import { mapToQueryCondition } from '../config/postComments.ts';",
+      );
+      expect(handlerContent).toContain(
+        'const result = await commentCollection.delete((q) => q.where(mapToQueryCondition(params)));',
+      );
+      expect(handlerContent).toContain('async ({ params }) =>');
+      expect(configContent).toContain(
+        'export function mapToQueryCondition(params: PathParams): Condition<Comment>',
+      );
     });
   });
 

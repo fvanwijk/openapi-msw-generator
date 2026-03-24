@@ -76,14 +76,22 @@ export function getResourceGroupKey(path: string, method: string): string {
  * - /posts/:id/author → postsAuthor
  */
 export function pathToIdentifier(path: string): string {
-  // Remove leading slash and parameters
-  const cleaned = path
+  const parts = path
     .replace(/^\//, '')
-    .replace(/\/:[^/]+/g, '')
-    .replace(/\{[^}]+\}/g, '');
+    .split('/')
+    .filter(Boolean)
+    .map((segment, index, segments) => {
+      if (segment.startsWith(':') || /^\{[^}]+\}$/.test(segment)) {
+        return undefined;
+      }
 
-  // Split by slashes and convert to camelCase
-  const parts = cleaned.split('/').filter(Boolean);
+      const nextSegment = segments[index + 1];
+      return nextSegment?.startsWith(':') || /^\{[^}]+\}$/.test(nextSegment ?? '')
+        ? segment.replace(/s$/, '')
+        : segment;
+    })
+    .filter((segment): segment is string => Boolean(segment));
+
   return toCamelCase(parts.join('-'));
 }
 
@@ -95,13 +103,21 @@ export function pathToIdentifier(path: string): string {
  * - /posts/:id/author → postsAuthor.ts
  */
 export function pathToFileName(path: string): string {
-  // Remove leading slash and parameters
-  const cleaned = path
+  const parts = path
     .replace(/^\//, '')
-    .replace(/\/:[^/]+/g, '')
-    .replace(/\{[^}]+\}/g, '');
+    .split('/')
+    .filter(Boolean)
+    .map((segment, index, segments) => {
+      if (segment.startsWith(':') || /^\{[^}]+\}$/.test(segment)) {
+        return undefined;
+      }
 
-  // Split by slashes and convert to camelCase
-  const parts = cleaned.split('/').filter(Boolean);
+      const nextSegment = segments[index + 1];
+      return nextSegment?.startsWith(':') || /^\{[^}]+\}$/.test(nextSegment ?? '')
+        ? segment.replace(/s$/, '')
+        : segment;
+    })
+    .filter((segment): segment is string => Boolean(segment));
+
   return `${toCamelCase(parts.join('-'))}.ts`;
 }

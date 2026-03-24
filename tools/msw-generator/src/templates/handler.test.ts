@@ -96,6 +96,23 @@ describe('templates/handler', () => {
       expect(result).toMatchSnapshot();
     });
 
+    it('generates collection DELETE handler without params', () => {
+      const handler: HandlerModel = {
+        isArray: false,
+        method: 'delete',
+        mswPath: '*/posts',
+        name: 'deletePostsHandler',
+        path: '/posts',
+        pathParams: [],
+        statusCode: '204',
+        useCollection: true,
+      };
+
+      const result = generateHandler(handler, 'postCollection');
+
+      expect(result).toMatchSnapshot();
+    });
+
     it('generates handler without collection', () => {
       const handler: HandlerModel = {
         isArray: false,

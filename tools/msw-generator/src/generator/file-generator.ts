@@ -2,6 +2,7 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import type { GenerationModel } from '../model/types.js';
+import { getConfigFileName } from '../utils/string-utils.js';
 import { generateConfigFile, generateFactoriesFile } from '../templates/config/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
@@ -48,7 +49,7 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
 
     // Find path params for this schema (case-insensitive comparison)
     const pathGroup = model.pathGroups.find(
-      (g) => g.primarySchema?.toLowerCase() === file.schema.name.toLowerCase(),
+      (g) => getConfigFileName(g.identifier) === file.fileName,
     );
     const pathParams = pathGroup?.pathParams || [];
 

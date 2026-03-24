@@ -42,8 +42,9 @@ describe('path-grouper', () => {
     });
 
     it('removes parameters and converts to camelCase', () => {
-      expect(pathToIdentifier('/posts/:id/comments')).toBe('postsComments');
-      expect(pathToIdentifier('/posts/{id}/author')).toBe('postsAuthor');
+      expect(pathToIdentifier('/posts/:id/comments')).toBe('postComments');
+      expect(pathToIdentifier('/posts/{id}/author')).toBe('postAuthor');
+      expect(pathToIdentifier('/posts/{id}/comments')).toBe('postComments');
     });
   });
 
@@ -54,8 +55,9 @@ describe('path-grouper', () => {
     });
 
     it('converts nested paths to camelCase file names', () => {
-      expect(pathToFileName('/posts/:id/comments')).toBe('postsComments.ts');
-      expect(pathToFileName('/posts/{id}/author')).toBe('postsAuthor.ts');
+      expect(pathToFileName('/posts/:id/comments')).toBe('postComments.ts');
+      expect(pathToFileName('/posts/{id}/author')).toBe('postAuthor.ts');
+      expect(pathToFileName('/posts/{id}/comments')).toBe('postComments.ts');
     });
   });
 });

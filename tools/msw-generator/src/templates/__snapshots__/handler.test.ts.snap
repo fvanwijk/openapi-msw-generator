@@ -58,6 +58,16 @@ exports[`templates/handler > generateHandler > generates PUT handler with params
 );"
 `;
 
+exports[`templates/handler > generateHandler > generates collection DELETE handler without params 1`] = `
+"export const deletePostsHandler = http.delete<never, never, never>(
+  '*/posts',
+  async () => {
+    await postCollection.deleteMany((q) => q.where({}));
+    return new HttpResponse(null, { status: 204 });
+  }
+);"
+`;
+
 exports[`templates/handler > generateHandler > generates handler without collection 1`] = `
 "export const getHealthHandler = http.get<never, never, never>(
   '*/health',

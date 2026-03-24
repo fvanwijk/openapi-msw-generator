@@ -91,6 +91,26 @@ describe('parser/schema-analyzer', () => {
       expect(analysis.dependencies.get('Post')?.dependencies).toContain('User');
       expect(analysis.dependencies.get('User')?.dependencies).toContain('Address');
     });
+
+    it('infers schemas for delete-only nested resource handlers from the path', () => {
+      const schemas = new Map<string, ParsedSchema>([
+        ['comment', { name: 'comment', schema: { properties: {}, type: 'object' } }],
+      ]);
+
+      const handlers: ParsedHandler[] = [
+        {
+          isArray: false,
+          method: 'delete',
+          path: '/posts/{id}/comments',
+          pathParams: [{ name: 'id', type: 'string' }],
+          statusCode: '204',
+        },
+      ];
+
+      const analysis = analyzeSchemas(schemas, handlers);
+
+      expect(analysis.usedSchemas.has('comment')).toBe(true);
+    });
   });
 
   describe('extractRefName', () => {

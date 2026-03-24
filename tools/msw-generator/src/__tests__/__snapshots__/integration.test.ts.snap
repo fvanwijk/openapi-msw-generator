@@ -171,13 +171,13 @@ exports[`Integration Tests > Nested Resources > generates handlers for nested re
 import { HttpResponse, http } from 'msw';
 import { Collection } from '@msw/data';
 import { postSchema } from './schemas.ts';
-import { mapToCollectionItem, mapToQueryCondition } from '../config/usersPosts.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/userPosts.ts';
 import { createPost } from '../config/factories.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
 
-export const getUsersPostsHandler = http.get<{ userId: string }, never, Post[]>(
+export const getUserPostsHandler = http.get<{ userId: string }, never, Post[]>(
   '*/users/:userId/posts',
   async ({ params }) => {
     const items = postCollection.findMany((q) => q.where(mapToQueryCondition(params)));
@@ -185,7 +185,7 @@ export const getUsersPostsHandler = http.get<{ userId: string }, never, Post[]>(
   }
 );
 
-export const postUsersPostHandler = http.post<{ userId: string }, Post, Post>(
+export const postUserPostsHandler = http.post<{ userId: string }, Post, Post>(
   '*/users/:userId/posts',
   async ({ params, request }) => {
   const body = await request.json();
@@ -194,7 +194,7 @@ export const postUsersPostHandler = http.post<{ userId: string }, Post, Post>(
   }
 );
 
-export const getUsersPostHandler = http.get<{ userId: string; postId: string }, never, Post>(
+export const getUserPostHandler = http.get<{ userId: string; postId: string }, never, Post>(
   '*/users/:userId/posts/:postId',
   async ({ params }) => {
     const item = postCollection.findFirst((q) => q.where(mapToQueryCondition(params)));
@@ -202,7 +202,7 @@ export const getUsersPostHandler = http.get<{ userId: string; postId: string }, 
   }
 );
 
-export const deleteUsersPostHandler = http.delete<{ userId: string; postId: string }, never, never>(
+export const deleteUserPostHandler = http.delete<{ userId: string; postId: string }, never, never>(
   '*/users/:userId/posts/:postId',
   async ({ params }) => {
     const result = await postCollection.delete((q) => q.where(mapToQueryCondition(params)));
@@ -210,11 +210,11 @@ export const deleteUsersPostHandler = http.delete<{ userId: string; postId: stri
   }
 );
 
-export const usersPostsHandlers = [
-  getUsersPostsHandler,
-  postUsersPostHandler,
-  getUsersPostHandler,
-  deleteUsersPostHandler,
+export const userPostsHandlers = [
+  getUserPostsHandler,
+  postUserPostsHandler,
+  getUserPostHandler,
+  deleteUserPostHandler,
 ];"
 `;
 

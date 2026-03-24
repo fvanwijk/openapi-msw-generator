@@ -1,5 +1,5 @@
 import type { ParsedHandler, ParsedSchema, SchemaObject } from './types.js';
-import { normalizeSchemaName } from '../utils/string-utils.js';
+import { normalizeSchemaName, toPascalCase } from '../utils/string-utils.js';
 
 export interface SchemaDependency {
   name: string;
@@ -9,6 +9,33 @@ export interface SchemaDependency {
 export interface SchemaAnalysis {
   dependencies: Map<string, SchemaDependency>;
   usedSchemas: Set<string>;
+}
+
+function inferSchemaFromPath(path: string, schemas: Map<string, ParsedSchema>): string | undefined {
+  const resourceSegments = path
+    .split('/')
+    .filter(Boolean)
+    .filter((segment) => !/^\{[^/]+\}$/.test(segment));
+  const lastResourceSegment = resourceSegments.at(-1);
+
+  if (!lastResourceSegment) {
+    return undefined;
+  }
+
+  const candidates = [lastResourceSegment.replace(/s$/, ''), lastResourceSegment]
+    .filter(Boolean)
+    .map((segment) => segment.toLowerCase())
+    .flatMap((segment) => [segment, toPascalCase(segment).toLowerCase()]);
+
+  for (const candidate of new Set(candidates)) {
+    for (const [schemaKey, schema] of schemas) {
+      if (schemaKey.toLowerCase() === candidate || schema.name.toLowerCase() === candidate) {
+        return schemaKey;
+      }
+    }
+  }
+
+  return undefined;
 }
 
 /**
@@ -35,6 +62,12 @@ export function analyzeSchemas(
     }
     if (handler.requestSchema) {
       usedSchemas.add(handler.requestSchema);
+    }
+    if (!handler.responseSchema && !handler.requestSchema) {
+      const inferredSchema = inferSchemaFromPath(handler.path, schemas);
+      if (inferredSchema) {
+        usedSchemas.add(inferredSchema);
+      }
     }
   }
 

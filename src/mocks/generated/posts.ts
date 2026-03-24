@@ -28,6 +28,11 @@ export const postPostsHandler = http.post<never, PostPostRequest, Post>(
   },
 );
 
+export const deletePostsHandler = http.delete<never, never, never>('*/posts', async () => {
+  await postCollection.deleteMany((q) => q.where({}));
+  return new HttpResponse(null, { status: 204 });
+});
+
 export const getPostHandler = http.get<{ id: string }, never, Post>(
   '*/posts/:id',
   async ({ params }) => {
@@ -78,6 +83,7 @@ export const deletePostHandler = http.delete<{ id: string }, never, never>(
 export const postsHandlers = [
   getPostsHandler,
   postPostsHandler,
+  deletePostsHandler,
   getPostHandler,
   putPostHandler,
   patchPostHandler,

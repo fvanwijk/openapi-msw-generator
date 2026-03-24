@@ -50,4 +50,51 @@ describe('buildConfigFiles', () => {
     const files = buildConfigFiles(schemas, config, pathGroupModels);
     expect(files).toMatchSnapshot();
   });
+
+  it('builds separate config files for groups sharing the same schema', () => {
+    const schemas = new Map<string, SchemaModel>([
+      [
+        'comment',
+        {
+          dependencies: [],
+          name: 'comment',
+          properties: {
+            id: { name: 'id', type: 'string' },
+            postId: { name: 'postId', type: 'string' },
+          },
+          tsType: 'Comment',
+          type: 'object',
+        },
+      ],
+    ]);
+    const config = {
+      tsTypesPath: './types.ts',
+    } as ResolvedConfig;
+    const pathGroupModels: PathGroupModel[] = [
+      {
+        fileName: 'comments.ts',
+        handlers: [],
+        identifier: 'comments',
+        key: '/comments',
+        needsMapToCollectionItem: false,
+        needsMapToQueryCondition: true,
+        pathParams: [{ name: 'id', type: 'string' }],
+        primarySchema: 'comment',
+      },
+      {
+        fileName: 'postComments.ts',
+        handlers: [],
+        identifier: 'postComments',
+        key: '/posts/:id/comments',
+        needsMapToCollectionItem: false,
+        needsMapToQueryCondition: true,
+        pathParams: [{ name: 'id', type: 'string' }],
+        primarySchema: 'comment',
+      },
+    ];
+
+    const files = buildConfigFiles(schemas, config, pathGroupModels);
+
+    expect(files.map((file) => file.fileName)).toEqual(['comments.ts', 'postComments.ts']);
+  });
 });
