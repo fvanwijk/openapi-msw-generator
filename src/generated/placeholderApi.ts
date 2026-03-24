@@ -981,6 +981,77 @@ export const useDeletePostsId = <TError = DeletePostsId404,
     }
     
 /**
+ * @summary Delete all comments of a post
+ */
+export const getDeletePostCommentsUrl = (id: string,) => {
+
+
+  
+
+  return `https://jsonplaceholder.typicode.com/posts/${id}/comments`
+}
+
+export const deletePostComments = async (id: string, options?: RequestInit): Promise<void> => {
+  
+  return customFetch<void>(getDeletePostCommentsUrl(id),
+  {      
+    ...options,
+    method: 'DELETE'
+    
+    
+  }
+);}
+
+
+
+
+export const getDeletePostCommentsMutationOptions = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostComments>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePostComments>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['deletePostComments'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+      
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePostComments>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePostComments(id,requestOptions)
+        }
+
+        
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePostCommentsMutationResult = NonNullable<Awaited<ReturnType<typeof deletePostComments>>>
+    
+    export type DeletePostCommentsMutationError = unknown
+
+    /**
+ * @summary Delete all comments of a post
+ */
+export const useDeletePostComments = <TError = unknown,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePostComments>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePostComments>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+
+      const mutationOptions = getDeletePostCommentsMutationOptions(options);
+
+      return useMutation(mutationOptions, queryClient);
+    }
+    
+/**
  * @summary Get a single comment
  */
 export const getGetCommentsIdUrl = (id: string,) => {

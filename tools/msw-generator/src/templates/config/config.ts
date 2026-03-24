@@ -35,8 +35,8 @@ export function generateFactory(schema: SchemaModel): string {
   // Sort properties alphabetically
   const sortedProperties = [...properties].sort((a, b) => a.name.localeCompare(b.name));
 
-  // Check if any property uses a $ref (needs the i parameter)
-  const usesIndexParam = properties.some((prop) => prop.ref || prop.isArray);
+  // Check if any property calls a factory with the index param (needs the i parameter)
+  const usesIndexParam = properties.some((prop) => prop.type === 'ref');
   const indexParam = usesIndexParam ? 'i' : '_i';
 
   const propertyLines = sortedProperties.map((prop) => {

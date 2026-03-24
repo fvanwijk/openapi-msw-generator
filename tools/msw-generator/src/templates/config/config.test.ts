@@ -59,6 +59,62 @@ describe('templates/config', () => {
       `);
     });
 
+    it('generates factory for object with array of enum refs using _i', () => {
+      const schema: SchemaModel = {
+        dependencies: [],
+        name: 'size',
+        properties: {
+          unit: {
+            enum: ['Large', 'Small'],
+            isArray: false,
+            name: 'unit',
+            ref: 'SizeUnit',
+            type: 'enum',
+          },
+          value: { name: 'value', type: 'number' },
+        },
+        tsType: 'Size',
+        type: 'object',
+      };
+
+      const result = generateFactory(schema);
+
+      expect(result).toMatchInlineSnapshot(`
+        "export function createSize(overrides?: Partial<Size>, _i?: number): Size {
+          return {
+            unit: 'Large',
+            value: 0,
+            ...overrides,
+          };
+        }"
+      `);
+    });
+
+    it('generates factory for object with array of primitives using _i', () => {
+      const schema: SchemaModel = {
+        dependencies: [],
+        name: 'post',
+        properties: {
+          tags: { isArray: true, name: 'tags', type: 'string' },
+          title: { name: 'title', type: 'string' },
+        },
+        tsType: 'Post',
+        type: 'object',
+      };
+
+      const result = generateFactory(schema);
+
+      expect(result).toMatchInlineSnapshot(`
+        "export function createPost(overrides?: Partial<Post>, _i?: number): Post {
+          return {
+            tags: ['tags'],
+            title: 'title',
+            ...overrides,
+          };
+        }"
+      `);
+    });
+
     it('generates factory for array type', () => {
       const schema: SchemaModel = {
         dependencies: [],
