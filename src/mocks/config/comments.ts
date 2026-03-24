@@ -4,7 +4,10 @@ import type { PathParams } from 'msw';
 import { createComment } from './factories.ts';
 import type { Comment } from '../../generated/placeholderApi.ts';
 
-export function mapToCollectionItem(body: Comment, _params?: PathParams): Comment {
+export function mapToCollectionItem<TBody extends Partial<Comment> = Partial<Comment>>(
+  body: TBody,
+  _params?: PathParams,
+): Comment {
   return createComment(body);
   // Customize this function to merge path params into the collection item:
   // return createComment({ ...body, id: params?.id });

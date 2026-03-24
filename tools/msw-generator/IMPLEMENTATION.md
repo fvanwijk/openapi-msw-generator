@@ -9,33 +9,28 @@ Successfully implemented a complete MSW (Mock Service Worker) handler generator 
 ### Core Architecture (Model-First Approach)
 
 1. **Config System** (`src/config/`)
-
    - Type-safe configuration with CLI overrides
    - Config file loader with ES module support
    - Sensible defaults for all options
 
 2. **Parser Module** (`src/parser/`)
-
    - OpenAPI 3.0 spec parser
    - Path grouper with REST resource pattern logic
    - Schema analyzer with dependency tracking
    - Full TypeScript type definitions
 
 3. **Model Builder** (`src/model/`)
-
    - Builds complete generation model before any file generation
    - Validates model completeness
    - Tracks all imports and dependencies
 
 4. **Template System** (`src/templates/`)
-
    - **Template Literals** (instead of Handlebars)
    - Helper functions for code generation
    - Separate templates for handlers, config, schemas, and main files
    - Type-safe code generation with IDE support
 
 5. **File Generator** (`src/generator/`)
-
    - Generates all files from the validated model
    - Supports clean mode and force overwrite
    - Post-hook execution for formatting
@@ -78,7 +73,7 @@ src/mocks/
 ### 1. Install Dependencies
 
 ```bash
-cd scripts/msw-generator
+cd tools/msw-generator
 npm install
 npm run build
 ```
@@ -102,22 +97,22 @@ export default {
 
 ```bash
 # Basic usage
-node scripts/msw-generator/dist/index.js
+node tools/msw-generator/dist/index.js
 
 # Clean and regenerate
-node scripts/msw-generator/dist/index.js --clean
+node tools/msw-generator/dist/index.js --clean
 
 # Force overwrite config files
-node scripts/msw-generator/dist/index.js --clean --force
+node tools/msw-generator/dist/index.js --clean --force
 
 # With post-hook for formatting
-node scripts/msw-generator/dist/index.js --postHook "npm run format"
+node tools/msw-generator/dist/index.js --postHook "npm run format"
 ```
 
 ### 4. Help
 
 ```bash
-node scripts/msw-generator/dist/index.js --help
+node tools/msw-generator/dist/index.js --help
 ```
 
 ## Testing
@@ -125,7 +120,7 @@ node scripts/msw-generator/dist/index.js --help
 Tests are written with Vitest and colocated with their source files:
 
 ```bash
-cd scripts/msw-generator
+cd tools/msw-generator
 npm test              # Run in watch mode
 npm test run          # Run once
 ```
@@ -186,17 +181,6 @@ Smart dependency tracking:
 - Schemas used 2+ times → `factories.ts`
 - Schemas used once → inlined in parent config
 - Only generates config files for schemas that need them
-
-## Migration from Old Generator
-
-The old generator in `scripts/generate-msw/` remains intact. This new implementation:
-
-- ✅ Same configuration format (fully compatible)
-- ✅ Same output structure (handlers, configs, schemas)
-- ✅ Cleaner, more maintainable codebase
-- ✅ Better error messages and validation
-- ✅ Comprehensive test coverage
-- ✅ Model-first approach for predictability
 
 ## Next Steps (Optional Enhancements)
 

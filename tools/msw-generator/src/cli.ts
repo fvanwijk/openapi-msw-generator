@@ -84,20 +84,20 @@ export function showHelp(): void {
       content: [
         {
           desc: '1. Basic usage',
-          example: '$ node scripts/msw-generator/dist/index.js',
+          example: '$ node tools/msw-generator/dist/index.js',
         },
         {
           desc: '2. Clean and regenerate',
-          example: '$ node scripts/msw-generator/dist/index.js --clean',
+          example: '$ node tools/msw-generator/dist/index.js --clean',
         },
         {
           desc: '3. Force overwrite configs',
-          example: '$ node scripts/msw-generator/dist/index.js --clean --force',
+          example: '$ node tools/msw-generator/dist/index.js --clean --force',
         },
         {
           desc: '4. With custom options',
           example:
-            '$ node scripts/msw-generator/dist/index.js --baseUrl "http://localhost:3000" --globalDelay false',
+            '$ node tools/msw-generator/dist/index.js --baseUrl "http://localhost:3000" --globalDelay false',
         },
       ],
       header: 'Examples',

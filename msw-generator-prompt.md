@@ -7,7 +7,7 @@ Create a new, clean MSW (Mock Service Worker) handler generator from scratch tha
 ## Project Structure
 
 ```
-scripts/
+tools/
 └── msw-generator/
     ├── src/
     │   ├── index.ts                    # CLI entry point
@@ -1083,7 +1083,6 @@ export default defineConfig({
 Integration tests are CRITICAL and must be created to catch real-world issues. These tests should be placed in `src/__tests__/integration.test.ts` and must include:
 
 1. **Config Loading Tests**:
-
    - Test loading TypeScript config files (`.ts`)
    - Test loading JavaScript config files (`.js`)
    - Test merging CLI overrides with file config
@@ -1091,7 +1090,6 @@ Integration tests are CRITICAL and must be created to catch real-world issues. T
    - **IMPORTANT**: Must verify that built JS code can load TS config files using `tsx`
 
 2. **End-to-End Generation**:
-
    - Full generation from minimal OpenAPI spec (posts CRUD)
    - Verify all expected files are created (handlers, schemas, configs)
    - Verify generated files contain expected content
@@ -1099,7 +1097,6 @@ Integration tests are CRITICAL and must be created to catch real-world issues. T
    - Test path parameter handling
 
 3. **File Preservation**:
-
    - Test that config files are not overwritten without `force` flag
    - Test that `clean` flag removes generated/ directory
    - Test that `clean` + `force` removes both directories
@@ -1137,7 +1134,7 @@ Create minimal OpenAPI specs for testing:
 
 ## Migration from Old Generator
 
-Since the old generator will remain in `scripts/generate-msw/`, document the differences:
+Since the old generator will remain in `tools/msw-generator/`, document the differences:
 
 1. **Config changes**: None (fully compatible)
 2. **Generated output**: Same structure, cleaner code
@@ -1297,7 +1294,7 @@ const collection = factory({ schema });
 
 ## Reference Implementation
 
-Use the current generator in `scripts/generate-msw/` as reference for:
+Use the current generator in `tools/msw-generator/` as reference for:
 
 - Business logic (path grouping, schema analysis)
 - Edge cases already handled

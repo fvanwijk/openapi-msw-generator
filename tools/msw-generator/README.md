@@ -14,7 +14,7 @@ A TypeScript tool that generates Mock Service Worker (MSW) handlers from OpenAPI
 ## Installation
 
 ```bash
-cd scripts/msw-generator
+cd tools/msw-generator
 npm install
 npm run build
 ```
@@ -42,13 +42,13 @@ export default {
 Run the generator:
 
 ```bash
-node scripts/msw-generator/dist/index.js
+node tools/msw-generator/dist/index.js
 ```
 
 Or with CLI options:
 
 ```bash
-node scripts/msw-generator/dist/index.js --clean --force
+node tools/msw-generator/dist/index.js --clean --force
 ```
 
 ## Configuration
@@ -87,7 +87,7 @@ The generator follows a model-first approach:
 Tests are written with Vitest and colocated with source files:
 
 ```bash
-cd scripts/msw-generator
+cd tools/msw-generator
 npm test              # Run in watch mode
 npm test run          # Run once
 ```
