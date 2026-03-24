@@ -106,13 +106,13 @@ export const postsHandlers = [
 `;
 
 exports[`Integration Tests > Complete CRUD Operations > generates complete handler file with all HTTP verbs > complete-crud-main 1`] = `
-"import { delay } from 'msw';
+"import { delay, http } from 'msw';
 import { postsHandlers } from './posts.ts';
 
-const delayHandler = delay();
-
 export const handlers = [
-  delayHandler,
+  http.all('*', async () => {
+    await delay();
+  }),
   ...postsHandlers,
 ];"
 `;

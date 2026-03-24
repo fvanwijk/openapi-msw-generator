@@ -8,7 +8,7 @@ export function buildMainFile(
   const imports: Import[] = [];
 
   if (config.globalDelay) {
-    imports.push({ from: 'msw', named: ['delay'] });
+    imports.push({ from: 'msw', named: ['delay', 'http'] });
   }
 
   for (const file of handlerFiles) {

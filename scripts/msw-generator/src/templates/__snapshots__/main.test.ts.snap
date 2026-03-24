@@ -4,10 +4,10 @@ exports[`templates/main > generateMainFile > generates main handler file with cu
 "import { delay, http } from 'msw';
 import { postsHandlers } from './posts.ts';
 
-const delayHandler = delay(1000);
-
 export const handlers = [
-  delayHandler,
+  http.all('*', async () => {
+    await delay(1000);
+  }),
   ...postsHandlers,
 ];"
 `;
@@ -17,10 +17,10 @@ exports[`templates/main > generateMainFile > generates main handler file with de
 import { postsHandlers } from './posts.ts';
 import { commentsHandlers } from './comments.ts';
 
-const delayHandler = delay();
-
 export const handlers = [
-  delayHandler,
+  http.all('*', async () => {
+    await delay();
+  }),
   ...postsHandlers,
   ...commentsHandlers,
 ];"
@@ -59,7 +59,5 @@ export const handlers = [
 exports[`templates/main > generateMainFile > handles empty handler files 1`] = `
 "
 
-export const handlers = [
-  ,
-];"
+export const handlers = [];"
 `;

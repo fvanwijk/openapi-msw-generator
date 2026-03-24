@@ -66,8 +66,8 @@ export function generateMapper(
     requestSchemas?.map((schema) => schema.tsType).join(' | ') || responseSchema.tsType;
   const isObject = responseSchema.type === 'object';
   if (isObject) {
-    return `export function mapToCollectionItem(
-  body: ${typeNames},
+    return `export function mapToCollectionItem<TBody extends Partial<${responseSchema.tsType}> = Partial<${responseSchema.tsType}>>(
+  body: TBody,
   _params?: PathParams,
 ): ${responseSchema.tsType} {
   return ${functionName}(body);
