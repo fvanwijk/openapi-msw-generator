@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ResolvedConfig } from '../../config/types';
 import type { HandlerFileModel, PathGroupModel } from '../types';
-import { buildMainFile } from './builder';
+import { buildMainFile } from './buildMainFile';
 
 describe('buildMainFile', () => {
   it('should build main file model with imports', () => {

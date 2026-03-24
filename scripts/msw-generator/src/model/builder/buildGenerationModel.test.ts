@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildGenerationModel } from './builder';
+import { buildGenerationModel } from './buildGenerationModel';
 import type { ResolvedConfig } from '../../config/types';
 import type { PathGroup } from '../../parser/path-grouper';
 import type { SchemaAnalysis } from '../../parser/schema-analyzer';

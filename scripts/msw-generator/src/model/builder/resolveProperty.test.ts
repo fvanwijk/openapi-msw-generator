@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { resolveProperty } from './builder';
+import { resolveProperty } from './resolveProperty';
 import type { ParsedSchema, SchemaObject } from '../../parser/types';
 
 describe('resolveProperty', () => {

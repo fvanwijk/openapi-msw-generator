@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import type { ResolvedConfig } from '../../config/types';
 import type { PathGroupModel, SchemaModel } from '../types';
-import { buildConfigFiles } from './builder';
+import { buildConfigFiles } from './buildConfigFiles';
 
 describe('buildConfigFiles', () => {
   it('should build config files for path groups with primary schema', () => {

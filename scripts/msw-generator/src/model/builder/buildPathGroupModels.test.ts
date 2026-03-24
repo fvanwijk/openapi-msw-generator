@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildPathGroupModels } from './builder';
+import { buildPathGroupModels } from './buildPathGroupModels';
 import type { ResolvedConfig } from '../../config/types';
 import type { PathGroup } from '../../parser/path-grouper';
 import type { SchemaModel } from '../types';

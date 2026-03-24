@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildFactoriesFile } from './builder';
+import { buildFactoriesFile } from './buildFactoriesFile';
 import type { ResolvedConfig } from '../../config/types';
 import type { SchemaAnalysis } from '../../parser/schema-analyzer';
 import type { SchemaModel } from '../types';

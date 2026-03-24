@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { buildSchemaModels } from './builder';
+import { buildSchemaModels } from './buildSchemaModels';
 import type { SchemaAnalysis } from '../../parser/schema-analyzer';
 import type { ParsedSchema } from '../../parser/types';
 
