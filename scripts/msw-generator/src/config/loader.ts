@@ -1,4 +1,4 @@
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { existsSync } from 'fs';
 import { resolve } from 'path';
 import { pathToFileURL } from 'url';
@@ -7,7 +7,7 @@ import { promisify } from 'util';
 import type { GeneratorConfig, ResolvedConfig } from './types.js';
 import { resolveConfig } from './types.js';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 export async function loadConfig(
   configPath: string = './msw-generator.config.ts',
@@ -24,9 +24,17 @@ export async function loadConfig(
 
     // If it's a TypeScript file, use tsx to execute it
     if (resolvedPath.endsWith('.ts')) {
-      const { stdout } = await execAsync(
-        `npx tsx --eval "import('${resolvedPath}').then(m => console.log(JSON.stringify(m.default || m)))"`,
-        { cwd: process.cwd() },
+      const { stdout } = await execFileAsync(
+        'npx',
+        [
+          'tsx',
+          '--eval',
+          `import(process.env.CONFIG_PATH).then(m => console.log(JSON.stringify(m.default || m)))`,
+        ],
+        {
+          cwd: process.cwd(),
+          env: { ...process.env, CONFIG_PATH: resolvedPath },
+        },
       );
       fileConfig = JSON.parse(stdout.trim());
     } else {
