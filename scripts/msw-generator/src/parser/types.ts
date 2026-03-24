@@ -21,6 +21,7 @@ export interface PathItem {
 
 export interface OperationObject {
   operationId?: string;
+  tags?: string[];
   summary?: string;
   description?: string;
   parameters?: ParameterObject[];
@@ -69,6 +70,7 @@ export interface ReferenceObject {
 export interface ParsedHandler {
   method: 'get' | 'post' | 'put' | 'patch' | 'delete';
   path: string;
+  tags?: string[];
   operationId?: string;
   requestSchema?: string;
   responseSchema?: string;

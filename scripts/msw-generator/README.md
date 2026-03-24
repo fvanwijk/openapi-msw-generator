@@ -29,6 +29,11 @@ export default {
   tsTypesPath: './src/generated/api.ts',
   baseUrl: '*',
   globalDelay: true,
+  ignoreEndpoints: [
+    { tag: 'internal-*' },
+    { path: '/admin/**' },
+    { method: 'post', path: '/v1/private/**' },
+  ],
   clean: false,
   force: false,
 };
@@ -49,6 +54,16 @@ node scripts/msw-generator/dist/index.js --clean --force
 ## Configuration
 
 See `generate-msw.config.ts` for all available options.
+
+`ignoreEndpoints` supports this type:
+
+```typescript
+({ path: string; method?: string } | { tag: string })[]
+```
+
+- `path` supports glob matching.
+- `tag` supports glob matching.
+- If `method` is omitted, all methods are ignored for matching paths.
 
 ## Architecture
 

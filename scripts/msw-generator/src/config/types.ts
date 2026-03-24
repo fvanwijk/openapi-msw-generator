@@ -1,4 +1,5 @@
 export interface GeneratorConfig {
+  ignoreEndpoints?: EndpointIgnoreRule[];
   // Required
   openApiPath: string;
   tsTypesPath: string;
@@ -12,6 +13,7 @@ export interface GeneratorConfig {
 }
 
 export interface ResolvedConfig {
+  ignoreEndpoints: EndpointIgnoreRule[];
   openApiPath: string;
   tsTypesPath: string;
   baseUrl: string;
@@ -20,6 +22,8 @@ export interface ResolvedConfig {
   force: boolean;
   postHooks: string[];
 }
+
+export type EndpointIgnoreRule = { path: string; method?: string } | { tag: string };
 
 export function resolveConfig(config: Partial<GeneratorConfig>): ResolvedConfig {
   if (!config.openApiPath) {
@@ -34,6 +38,7 @@ export function resolveConfig(config: Partial<GeneratorConfig>): ResolvedConfig 
     clean: config.clean ?? false,
     force: config.force ?? false,
     globalDelay: config.globalDelay ?? true,
+    ignoreEndpoints: config.ignoreEndpoints ?? [],
     openApiPath: config.openApiPath,
     postHooks: config.postHooks ?? [],
     tsTypesPath: config.tsTypesPath,

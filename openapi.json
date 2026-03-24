@@ -64,6 +64,27 @@
         }
       }
     },
+    "/posts/bulk": {
+      "post": {
+        "tags": ["posts"],
+        "summary": "Create multiple new posts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postBulkPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "205": {
+            "description": "Posts were created"
+          }
+        }
+      }
+    },
     "/posts/{id}": {
       "parameters": [
         {
@@ -400,6 +421,19 @@
             "items": {
               "$ref": "#/components/schemas/tag"
             }
+          }
+        }
+      },
+      "postBulkPostRequest": {
+        "type": "object",
+        "required": ["posts"],
+        "properties": {
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/post"
+            },
+            "description": "List of posts to create"
           }
         }
       },

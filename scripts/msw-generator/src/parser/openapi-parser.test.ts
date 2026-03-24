@@ -177,5 +177,29 @@ describe('parser/openapi-parser', () => {
         statusCode: '204',
       });
     });
+
+    it('extracts operation tags for handler filtering', () => {
+      const spec: OpenAPISpec = {
+        info: { title: 'Test API', version: '1.0.0' },
+        openapi: '3.0.0',
+        paths: {
+          '/admin/reports': {
+            get: {
+              responses: {
+                '200': {
+                  description: 'Success',
+                },
+              },
+              tags: ['admin', 'reports'],
+            },
+          },
+        },
+      };
+
+      const result = parseOpenAPI(spec);
+
+      expect(result.handlers).toHaveLength(1);
+      expect(result.handlers[0].tags).toEqual(['admin', 'reports']);
+    });
   });
 });

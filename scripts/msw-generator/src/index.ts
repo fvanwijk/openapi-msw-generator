@@ -5,6 +5,7 @@ import { loadConfig } from './config/loader.js';
 import { generateFiles, runPostHooks } from './generator/file-generator.js';
 import { buildGenerationModel } from './model/builder/buildGenerationModel.js';
 import { validateModel } from './model/validator.js';
+import { filterIgnoredHandlers } from './parser/endpoint-ignore-filter.js';
 import { parseOpenAPI, parseOpenAPISpec } from './parser/openapi-parser.js';
 import { groupHandlersByPath } from './parser/path-grouper.js';
 import { analyzeSchemas } from './parser/schema-analyzer.js';
@@ -35,16 +36,24 @@ async function main() {
 
     const { handlers, schemas } = parseOpenAPI(spec);
     console.log(`  ✓ Found ${handlers.length} handlers`);
+
+    const filteredHandlers = filterIgnoredHandlers(handlers, config.ignoreEndpoints);
+    if (filteredHandlers.length !== handlers.length) {
+      console.log(
+        `  ✓ Ignored ${handlers.length - filteredHandlers.length} handlers via ignoreEndpoints`,
+      );
+    }
+    console.log(`  ✓ ${filteredHandlers.length} handlers after filtering`);
     console.log(`  ✓ Found ${schemas.size} schemas`);
 
     // Group handlers by path
     console.log('\nGrouping handlers by path...');
-    const pathGroups = groupHandlersByPath(handlers);
+    const pathGroups = groupHandlersByPath(filteredHandlers);
     console.log(`  ✓ Grouped into ${pathGroups.length} path groups`);
 
     // Analyze schemas
     console.log('\nAnalyzing schema dependencies...');
-    const analysis = analyzeSchemas(schemas, handlers);
+    const analysis = analyzeSchemas(schemas, filteredHandlers);
     console.log(`  ✓ Used schemas: ${analysis.usedSchemas.size}`);
 
     // Build generation model
