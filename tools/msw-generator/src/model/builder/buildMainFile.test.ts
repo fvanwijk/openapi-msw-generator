@@ -26,4 +26,13 @@ describe('buildMainFile', () => {
     expect(file).toHaveProperty('imports');
     expect(file.imports.some((imp) => imp.from === 'msw')).toBe(true);
   });
+
+  it('uses outputPath for main handler file location', () => {
+    const file = buildMainFile([], {
+      globalDelay: true,
+      outputPath: 'test/mocks',
+    } as ResolvedConfig);
+
+    expect(file.filePath).toBe('test/mocks/generated/handlers.ts');
+  });
 });

@@ -5,6 +5,7 @@ export interface GeneratorConfig {
   tsTypesPath: string;
 
   // Optional
+  outputPath?: string;
   baseUrl?: string;
   globalDelay?: boolean | number;
   clean?: boolean;
@@ -16,6 +17,7 @@ export interface ResolvedConfig {
   ignoreEndpoints: EndpointIgnoreRule[];
   openApiPath: string;
   tsTypesPath: string;
+  outputPath: string;
   baseUrl: string;
   globalDelay: boolean | number;
   clean: boolean;
@@ -24,6 +26,11 @@ export interface ResolvedConfig {
 }
 
 export type EndpointIgnoreRule = { path: string; method?: string } | { tag: string };
+
+function normalizeOutputPath(outputPath?: string): string {
+  const normalized = (outputPath ?? 'src/mocks').replace(/\\/g, '/').replace(/\/+$/, '');
+  return normalized || 'src/mocks';
+}
 
 export function resolveConfig(config: Partial<GeneratorConfig>): ResolvedConfig {
   if (!config.openApiPath) {
@@ -40,6 +47,7 @@ export function resolveConfig(config: Partial<GeneratorConfig>): ResolvedConfig 
     globalDelay: config.globalDelay ?? true,
     ignoreEndpoints: config.ignoreEndpoints ?? [],
     openApiPath: config.openApiPath,
+    outputPath: normalizeOutputPath(config.outputPath),
     postHooks: config.postHooks ?? [],
     tsTypesPath: config.tsTypesPath,
   };

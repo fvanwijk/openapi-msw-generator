@@ -27,6 +27,7 @@ Create a `generate-msw.config.ts` file in your project root:
 export default {
   openApiPath: './openapi.json',
   tsTypesPath: './src/generated/api.ts',
+  outputPath: 'src/mocks',
   baseUrl: '*',
   globalDelay: true,
   ignoreEndpoints: [
@@ -49,6 +50,9 @@ Or with CLI options:
 
 ```bash
 node tools/msw-generator/dist/index.js --clean --force
+
+# Custom output root (writes to ./src/test-mocks/generated and ./src/test-mocks/config)
+node tools/msw-generator/dist/index.js --outputPath src/test-mocks
 ```
 
 ## Configuration
@@ -77,10 +81,12 @@ The generator follows a model-first approach:
 
 ## Generated Files
 
-- `src/mocks/generated/handlers.ts` - Main handler exports
-- `src/mocks/generated/schemas.ts` - MSW Data schemas
-- `src/mocks/generated/{resource}.ts` - Handler files per resource
-- `src/mocks/config/{schema}.ts` - Factory functions (editable)
+By default, files are written under `src/mocks`. You can override this with `outputPath` in config or `--outputPath` in the CLI.
+
+- `{outputPath}/generated/handlers.ts` - Main handler exports
+- `{outputPath}/generated/schemas.ts` - MSW Data schemas
+- `{outputPath}/generated/{resource}.ts` - Handler files per resource
+- `{outputPath}/config/{schema}.ts` - Factory functions (editable)
 
 ## Testing
 

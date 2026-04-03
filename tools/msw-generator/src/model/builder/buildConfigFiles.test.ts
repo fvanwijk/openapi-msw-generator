@@ -97,4 +97,42 @@ describe('buildConfigFiles', () => {
 
     expect(files.map((file) => file.fileName)).toEqual(['comments.ts', 'postComments.ts']);
   });
+
+  it('uses outputPath for generated config file locations', () => {
+    const schemas = new Map<string, SchemaModel>([
+      [
+        'Pet',
+        {
+          dependencies: [],
+          name: 'Pet',
+          tsType: 'Pet',
+          type: 'object',
+        },
+      ],
+    ]);
+
+    const pathGroupModels: PathGroupModel[] = [
+      {
+        fileName: 'pets.ts',
+        handlers: [],
+        identifier: 'pets',
+        key: '/pets',
+        needsMapToCollectionItem: true,
+        needsMapToQueryCondition: false,
+        pathParams: [],
+        primarySchema: 'Pet',
+      },
+    ];
+
+    const files = buildConfigFiles(
+      schemas,
+      {
+        outputPath: 'test/mocks',
+        tsTypesPath: './types.ts',
+      } as ResolvedConfig,
+      pathGroupModels,
+    );
+
+    expect(files[0]?.filePath).toBe('test/mocks/config/pets.ts');
+  });
 });

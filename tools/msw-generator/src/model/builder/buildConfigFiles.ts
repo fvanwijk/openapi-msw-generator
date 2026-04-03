@@ -9,6 +9,7 @@ export function buildConfigFiles(
   config: ResolvedConfig,
   pathGroupModels: PathGroupModel[],
 ): ConfigFileModel[] {
+  const outputPath = config.outputPath ?? 'src/mocks';
   const files: ConfigFileModel[] = [];
   for (const pathGroup of pathGroupModels) {
     if (!pathGroup.primarySchema) continue;
@@ -18,7 +19,7 @@ export function buildConfigFiles(
       continue;
 
     const fileName = getConfigFileName(pathGroup.identifier);
-    const filePath = `src/mocks/config/${fileName}`;
+    const filePath = path.posix.join(outputPath, 'config', fileName);
     const imports: Import[] = [];
 
     const fromDir = path.dirname(filePath);

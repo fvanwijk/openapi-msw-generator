@@ -13,8 +13,10 @@ export function buildHandlerFiles(
   schemas: Map<string, SchemaModel>,
   config: ResolvedConfig,
 ): HandlerFileModel[] {
+  const outputPath = config.outputPath ?? 'src/mocks';
+
   const handlerFiles = pathGroups.map((group) => {
-    const filePath = `src/mocks/generated/${group.fileName}`;
+    const filePath = path.posix.join(outputPath, 'generated', group.fileName);
     const imports: Import[] = [];
 
     const typeImports = new Set<string>();

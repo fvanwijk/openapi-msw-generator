@@ -27,4 +27,13 @@ describe('buildSchemaFile', () => {
     expect(file).toHaveProperty('imports');
     expect(file.imports[0].isType).toBe(true);
   });
+
+  it('uses outputPath for schema file location', () => {
+    const file = buildSchemaFile([], {
+      outputPath: 'test/mocks',
+      tsTypesPath: './types.ts',
+    } as ResolvedConfig);
+
+    expect(file.filePath).toBe('test/mocks/generated/schemas.ts');
+  });
 });

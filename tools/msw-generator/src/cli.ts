@@ -7,6 +7,7 @@ export interface CLIOptions {
   config?: string;
   openApiPath?: string;
   tsTypesPath?: string;
+  outputPath?: string;
   baseUrl?: string;
   globalDelay?: string;
   clean?: boolean;
@@ -32,6 +33,11 @@ const optionDefinitions = [
     type: String,
   },
   {
+    description: 'Root output path for generated and config files (default: "src/mocks")',
+    name: 'outputPath',
+    type: String,
+  },
+  {
     description: 'Base URL for MSW handlers (default: "*")',
     name: 'baseUrl',
     type: String,
@@ -42,7 +48,7 @@ const optionDefinitions = [
     type: String,
   },
   {
-    description: 'Clean generated/ directory before generation',
+    description: 'Clean <outputPath>/generated directory before generation',
     name: 'clean',
     type: Boolean,
   },
@@ -97,7 +103,7 @@ export function showHelp(): void {
         {
           desc: '4. With custom options',
           example:
-            '$ node tools/msw-generator/dist/index.js --baseUrl "http://localhost:3000" --globalDelay false',
+            '$ node tools/msw-generator/dist/index.js --outputPath "src/test/mocks" --baseUrl "http://localhost:3000" --globalDelay false',
         },
       ],
       header: 'Examples',
@@ -112,6 +118,7 @@ export function cliToConfig(options: CLIOptions): Partial<GeneratorConfig> {
 
   if (options.openApiPath) config.openApiPath = options.openApiPath;
   if (options.tsTypesPath) config.tsTypesPath = options.tsTypesPath;
+  if (options.outputPath) config.outputPath = options.outputPath;
   if (options.baseUrl) config.baseUrl = options.baseUrl;
   if (options.clean !== undefined) config.clean = options.clean;
   if (options.force !== undefined) config.force = options.force;

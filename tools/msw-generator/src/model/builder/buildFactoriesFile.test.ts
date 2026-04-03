@@ -46,4 +46,29 @@ describe('buildFactoriesFile', () => {
     const file = buildFactoriesFile(schemas, analysis, config);
     expect(file).toBeUndefined();
   });
+
+  it('uses outputPath for factories file location', () => {
+    const schemas = new Map<string, SchemaModel>([
+      [
+        'Post',
+        {
+          dependencies: [],
+          name: 'Post',
+          tsType: 'Post',
+          type: 'object',
+        },
+      ],
+    ]);
+    const analysis = {
+      dependencies: new Map(),
+      usedSchemas: new Set(['Post']),
+    } as unknown as SchemaAnalysis;
+
+    const file = buildFactoriesFile(schemas, analysis, {
+      outputPath: 'test/mocks',
+      tsTypesPath: './types.ts',
+    } as ResolvedConfig);
+
+    expect(file?.filePath).toBe('test/mocks/config/factories.ts');
+  });
 });

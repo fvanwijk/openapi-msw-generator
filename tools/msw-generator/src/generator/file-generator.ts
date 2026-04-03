@@ -2,18 +2,19 @@ import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import type { GenerationModel } from '../model/types.js';
-import { getConfigFileName } from '../utils/string-utils.js';
 import { generateConfigFile, generateFactoriesFile } from '../templates/config/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
 import { generateSchemaFile } from '../templates/schema.js';
+import { getConfigFileName } from '../utils/string-utils.js';
 
 export async function generateFiles(model: GenerationModel): Promise<void> {
   const { config, files } = model;
+  const outputPath = config.outputPath || 'src/mocks';
 
   // Clean generated directory if requested
   if (config.clean) {
-    const generatedDir = resolve(process.cwd(), 'src/mocks/generated');
+    const generatedDir = resolve(process.cwd(), outputPath, 'generated');
     if (existsSync(generatedDir)) {
       console.log('Cleaning generated directory...');
       rmSync(generatedDir, { force: true, recursive: true });
@@ -22,7 +23,7 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
 
   // Clean config directory if force flag is set
   if (config.clean && config.force) {
-    const configDir = resolve(process.cwd(), 'src/mocks/config');
+    const configDir = resolve(process.cwd(), outputPath, 'config');
     if (existsSync(configDir)) {
       console.log('Cleaning config directory (force mode)...');
       rmSync(configDir, { force: true, recursive: true });

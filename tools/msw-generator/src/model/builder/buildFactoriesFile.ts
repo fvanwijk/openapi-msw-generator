@@ -9,6 +9,9 @@ export function buildFactoriesFile(
   analysis: SchemaAnalysis,
   config: ResolvedConfig,
 ): FactoriesFileModel | undefined {
+  const outputPath = config.outputPath ?? 'src/mocks';
+  const filePath = path.posix.join(outputPath, 'config', 'factories.ts');
+
   if (analysis.usedSchemas.size > 0) {
     const sharedSchemaModels = Array.from(analysis.usedSchemas)
       .map((name) => {
@@ -18,7 +21,7 @@ export function buildFactoriesFile(
       .filter((s) => !!s);
 
     const sharedImports: Import[] = [];
-    const fromDir = path.dirname('src/mocks/config/factories.ts');
+    const fromDir = path.dirname(filePath);
     const relativePath = path.relative(fromDir, config.tsTypesPath);
 
     const sharedTypes = sharedSchemaModels.map((s) => s.tsType).sort();
@@ -32,7 +35,7 @@ export function buildFactoriesFile(
 
     return {
       fileName: 'factories.ts',
-      filePath: 'src/mocks/config/factories.ts',
+      filePath,
       imports: sharedImports,
       schemas: sharedSchemaModels,
     };

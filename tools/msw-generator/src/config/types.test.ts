@@ -29,6 +29,7 @@ describe('config/types', () => {
         globalDelay: true,
         ignoreEndpoints: [],
         openApiPath: './openapi.json',
+        outputPath: 'src/mocks',
         postHooks: [],
         tsTypesPath: './types.ts',
       });
@@ -42,6 +43,7 @@ describe('config/types', () => {
         globalDelay: 500,
         ignoreEndpoints: [{ method: 'get', path: '/internal/**' }, { tag: 'private-*' }],
         openApiPath: './openapi.json',
+        outputPath: './test-mocks',
         postHooks: ['npm run format'],
         tsTypesPath: './types.ts',
       });
@@ -53,6 +55,7 @@ describe('config/types', () => {
         globalDelay: 500,
         ignoreEndpoints: [{ method: 'get', path: '/internal/**' }, { tag: 'private-*' }],
         openApiPath: './openapi.json',
+        outputPath: './test-mocks',
         postHooks: ['npm run format'],
         tsTypesPath: './types.ts',
       });
@@ -66,6 +69,16 @@ describe('config/types', () => {
       });
 
       expect(config.globalDelay).toBe(false);
+    });
+
+    it('normalizes outputPath by trimming trailing slashes and windows separators', () => {
+      const config = resolveConfig({
+        openApiPath: './openapi.json',
+        outputPath: 'src\\mocks\\',
+        tsTypesPath: './types.ts',
+      });
+
+      expect(config.outputPath).toBe('src/mocks');
     });
   });
 });

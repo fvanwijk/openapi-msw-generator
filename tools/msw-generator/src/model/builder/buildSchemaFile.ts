@@ -8,6 +8,7 @@ export function buildSchemaFile(
   pathGroups: PathGroupModel[],
   config: ResolvedConfig,
 ): SchemaFileModel {
+  const outputPath = config.outputPath ?? 'src/mocks';
   const schemaNames = new Set<string>();
 
   for (const group of pathGroups) {
@@ -16,7 +17,7 @@ export function buildSchemaFile(
     }
   }
 
-  const filePath = 'src/mocks/generated/schemas.ts';
+  const filePath = path.posix.join(outputPath, 'generated', 'schemas.ts');
   const imports: Import[] = [];
 
   if (schemaNames.size > 0) {

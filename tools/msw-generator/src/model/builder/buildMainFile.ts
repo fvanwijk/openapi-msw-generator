@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 import type { ResolvedConfig } from '../../config/types.js';
 import type { HandlerFileModel, Import, MainFileModel } from '../types.js';
 
@@ -5,6 +7,7 @@ export function buildMainFile(
   handlerFiles: HandlerFileModel[],
   config: ResolvedConfig,
 ): MainFileModel {
+  const outputPath = config.outputPath ?? 'src/mocks';
   const imports: Import[] = [];
 
   if (config.globalDelay) {
@@ -21,7 +24,7 @@ export function buildMainFile(
   return {
     delayValue: config.globalDelay,
     fileName: 'handlers.ts',
-    filePath: 'src/mocks/generated/handlers.ts',
+    filePath: path.posix.join(outputPath, 'generated', 'handlers.ts'),
     handlerFiles: handlerFiles.map((f) => f.pathGroup.identifier),
     hasDelay: !!config.globalDelay,
     imports,
