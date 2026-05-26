@@ -21,6 +21,7 @@ export async function loadConfig(
 
   try {
     let fileConfig: Partial<GeneratorConfig>;
+    const configModuleUrl = pathToFileURL(resolvedPath).href;
 
     // If it's a TypeScript file, use tsx to execute it
     if (resolvedPath.endsWith('.ts')) {
@@ -33,13 +34,13 @@ export async function loadConfig(
         ],
         {
           cwd: process.cwd(),
-          env: { ...process.env, CONFIG_PATH: resolvedPath },
+          env: { ...process.env, CONFIG_PATH: configModuleUrl },
         },
       );
       fileConfig = JSON.parse(stdout.trim());
     } else {
       // Import JavaScript files directly
-      const configModule = await import(pathToFileURL(resolvedPath).href);
+      const configModule = await import(configModuleUrl);
       fileConfig = configModule.default || configModule;
     }
 
