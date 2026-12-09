@@ -79,7 +79,7 @@ exports[`templates/handler > generateHandler > generates handler without collect
 
 exports[`templates/handler > generateHandlerFile > generates complete handler file with collection 1`] = `
 "import { Collection } from '@msw/data';
-import { HttpResponse, http } from 'msw';
+import { HttpResponse, http } from 'msw/http';
 import { postSchema } from './schemas.ts';
 import type { Post } from '../../generated/placeholderApi.ts';
 export const getPostsHandler = http.get<never, never, Post[]>(
@@ -106,7 +106,7 @@ export const postsHandlers = [
 `;
 
 exports[`templates/handler > generateHandlerFile > generates handler file without collection 1`] = `
-"import { HttpResponse, http } from 'msw';
+"import { HttpResponse, http } from 'msw/http';
 export const getHealthHandler = http.get<never, never, never>(
   '*/health',
   async () => {

@@ -49,7 +49,7 @@ describe('buildHandlerFiles', () => {
     const files = buildHandlerFiles(pathGroups, schemas, config);
     expect(files[0]).toHaveProperty('filePath');
     expect(files[0]).toHaveProperty('imports');
-    expect(files[0].imports.some((imp) => imp.from === 'msw')).toBe(true);
+    expect(files[0].imports.some((imp) => imp.from === 'msw/http')).toBe(true);
   });
 
   it('uses outputPath for generated handler file locations', () => {

@@ -34,7 +34,7 @@ export function buildHandlerFiles(
       });
     }
 
-    imports.push({ from: 'msw', named: ['HttpResponse', 'http'] });
+    imports.push({ from: 'msw/http', named: ['HttpResponse', 'http'] });
 
     if (group.primarySchema) {
       imports.push({ from: '@msw/data', named: ['Collection'] });

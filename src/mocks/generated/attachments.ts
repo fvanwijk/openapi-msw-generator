@@ -1,5 +1,5 @@
 import { Collection } from '@msw/data';
-import { HttpResponse, http } from 'msw';
+import { HttpResponse, http } from 'msw/http';
 
 import { attachmentSchema } from './schemas.ts';
 import type { Attachment } from '../../generated/placeholderApi.ts';

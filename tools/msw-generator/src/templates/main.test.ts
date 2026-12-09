@@ -13,7 +13,8 @@ describe('templates/main', () => {
         handlerFiles: ['posts', 'comments'],
         hasDelay: true,
         imports: [
-          { from: 'msw', named: ['delay', 'http'] },
+          { from: 'msw/http', named: ['http'] },
+          { from: 'msw/utils/delay', named: ['delay'] },
           { from: './posts.ts', named: ['postsHandlers'] },
           { from: './comments.ts', named: ['commentsHandlers'] },
         ],
@@ -32,7 +33,8 @@ describe('templates/main', () => {
         handlerFiles: ['posts'],
         hasDelay: true,
         imports: [
-          { from: 'msw', named: ['delay', 'http'] },
+          { from: 'msw/http', named: ['http'] },
+          { from: 'msw/utils/delay', named: ['delay'] },
           { from: './posts.ts', named: ['postsHandlers'] },
         ],
       };

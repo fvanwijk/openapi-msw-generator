@@ -24,7 +24,7 @@ describe('buildMainFile', () => {
     const file = buildMainFile(handlerFiles, config);
     expect(file).toHaveProperty('filePath');
     expect(file).toHaveProperty('imports');
-    expect(file.imports.some((imp) => imp.from === 'msw')).toBe(true);
+    expect(file.imports.some((imp) => imp.from === 'msw/http')).toBe(true);
   });
 
   it('uses outputPath for main handler file location', () => {

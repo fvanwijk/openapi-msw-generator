@@ -164,7 +164,7 @@ describe('templates/handler', () => {
         ],
         imports: [
           { from: '@msw/data', named: ['Collection'] },
-          { from: 'msw', named: ['HttpResponse', 'http'] },
+          { from: 'msw/http', named: ['HttpResponse', 'http'] },
           { from: './schemas.ts', named: ['postSchema'] },
           {
             from: '../../generated/placeholderApi.ts',
@@ -203,7 +203,7 @@ describe('templates/handler', () => {
             useCollection: false,
           },
         ],
-        imports: [{ from: 'msw', named: ['HttpResponse', 'http'] }],
+        imports: [{ from: 'msw/http', named: ['HttpResponse', 'http'] }],
         pathGroup: {
           fileName: 'health',
           handlers: [],

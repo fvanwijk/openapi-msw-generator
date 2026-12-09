@@ -1,5 +1,5 @@
 import { Collection } from '@msw/data';
-import { HttpResponse, http } from 'msw';
+import { HttpResponse, http } from 'msw/http';
 
 import { postSchema } from './schemas.ts';
 import type {

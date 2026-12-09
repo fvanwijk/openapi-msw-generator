@@ -1,4 +1,5 @@
-import { delay, http } from 'msw';
+import { http } from 'msw/http';
+import { delay } from 'msw/utils/delay';
 
 import { attachmentsHandlers } from './attachments.ts';
 import { commentsHandlers } from './comments.ts';
