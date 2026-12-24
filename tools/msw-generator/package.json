@@ -1,22 +1,42 @@
 {
-  "name": "msw-generator",
+  "name": "openapi-msw-generator",
   "version": "1.0.0",
   "description": "MSW Handler Generator - Generate MSW handlers from OpenAPI specs",
+  "keywords": [
+    "msw",
+    "openapi",
+    "mock",
+    "codegen"
+  ],
+  "author": "Frank van Wijk",
+  "license": "MIT",
   "type": "module",
   "bin": {
-    "msw-generator": "./dist/index.js"
+    "msw-generator": "dist/index.js"
   },
-  "main": "dist/index.js",
+  "files": [
+    "dist"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "tsc",
+    "build": "rm -rf dist && tsc && chmod +x dist/index.js",
     "test": "vitest",
-    "dev": "tsc --watch"
+    "dev": "tsc --watch",
+    "prepack": "npm run build",
+    "prepublishOnly": "npm run build && npm test -- run"
   },
   "dependencies": {
     "command-line-args": "^6.0.1",
     "command-line-usage": "^7.0.3",
     "micromatch": "4.0.8",
-    "tsx": "^4.19.0"
+    "tsx": "^4.19.0",
+    "typescript": "^5.3.0"
+  },
+  "peerDependencies": {
+    "@msw/data": "^1.1.2",
+    "msw": "^3.0.0"
   },
   "devDependencies": {
     "@types/command-line-args": "5.2.3",
@@ -24,7 +44,6 @@
     "@types/micromatch": "4.0.10",
     "@types/node": "^20.0.0",
     "@vitest/ui": "4.0.16",
-    "typescript": "^5.3.0",
     "vitest": "4.0.16"
   }
 }

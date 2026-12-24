@@ -1,9 +1,58 @@
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 
-import { generateConfigFile, generateConverter, generateFactory, generateMapper } from './config';
-import type { ConfigFileModel, SchemaModel } from '../../model/types.js';
+import {
+  generateConfigFile,
+  generateConverter,
+  generateFactoriesFile,
+  generateFactory,
+  generateMapper,
+} from './config';
+import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../../model/types.js';
 
 describe('templates/config', () => {
+  describe('generateFactoriesFile without force', () => {
+    const file: FactoriesFileModel = {
+      fileName: 'factories.ts',
+      filePath: 'does-not-exist/factories.ts',
+      imports: [{ from: './api.ts', isType: true, named: ['Post', 'User'] }],
+      schemas: [
+        { dependencies: [], name: 'Post', properties: {}, tsType: 'Post', type: 'object' },
+        { dependencies: [], name: 'User', properties: {}, tsType: 'User', type: 'object' },
+      ],
+    };
+
+    it('imports the types when creating a new file', () => {
+      expect(generateFactoriesFile(file, false)).toContain(
+        "import type { Post, User } from './api.ts';",
+      );
+    });
+
+    it('only adds type imports that the existing file does not have', () => {
+      const dir = mkdtempSync(join(tmpdir(), 'factories-'));
+      const filePath = join(dir, 'factories.ts');
+      writeFileSync(
+        filePath,
+        `import type { Post } from './api.ts';
+
+export function createPost(): Post {
+  return { id: 'custom' };
+}`,
+      );
+
+      const result = generateFactoriesFile({ ...file, filePath }, false);
+      rmSync(dir, { recursive: true });
+
+      expect(result).toContain("import type { User } from './api.ts';");
+      expect(result).toContain("import type { Post } from './api.ts';");
+      expect(result).not.toContain('import type { Post, User }');
+      expect(result).toContain("return { id: 'custom' };");
+    });
+  });
+
   describe('generateFactory', () => {
     it('generates factory for simple object type', () => {
       const schema: SchemaModel = {

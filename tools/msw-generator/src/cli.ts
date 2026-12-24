@@ -90,20 +90,20 @@ export function showHelp(): void {
       content: [
         {
           desc: '1. Basic usage',
-          example: '$ node tools/msw-generator/dist/index.js',
+          example: '$ msw-generator',
         },
         {
           desc: '2. Clean and regenerate',
-          example: '$ node tools/msw-generator/dist/index.js --clean',
+          example: '$ msw-generator --clean',
         },
         {
           desc: '3. Force overwrite configs',
-          example: '$ node tools/msw-generator/dist/index.js --clean --force',
+          example: '$ msw-generator --clean --force',
         },
         {
           desc: '4. With custom options',
           example:
-            '$ node tools/msw-generator/dist/index.js --outputPath "src/test/mocks" --baseUrl "http://localhost:3000" --globalDelay false',
+            '$ msw-generator --outputPath "src/test/mocks" --baseUrl "http://localhost:3000" --globalDelay false',
         },
       ],
       header: 'Examples',

@@ -172,8 +172,16 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
   // Collect all exported factory function nodes and their code
   const existingFactoriesMap = new Map<string, string>();
   const removalSpans: Array<{ start: number; end: number }> = [];
+  const declaredTypes = new Set<string>();
   tsSource.forEachChild((node: ts.Node) => {
-    if (
+    if (ts.isImportDeclaration(node)) {
+      const bindings = node.importClause?.namedBindings;
+      if (bindings && ts.isNamedImports(bindings)) {
+        bindings.elements.forEach((element) => declaredTypes.add(element.name.text));
+      }
+    } else if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
+      declaredTypes.add(node.name.text);
+    } else if (
       ts.isFunctionDeclaration(node) &&
       node.modifiers?.some((m) => ts.isModifier(m) && m.kind === ts.SyntaxKind.ExportKeyword) &&
       node.name?.text.startsWith('create')
@@ -204,9 +212,11 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
     .toSorted()
     .join('\n\n');
 
-  // Remove trailing whitespace and ensure at least one blank line before factories
-  cleanedContent = cleanedContent.trimEnd();
-  let content = cleanedContent ? cleanedContent + '\n\n' : '';
-  content += factories;
-  return content.trim();
+  const missingImports = generateImports(
+    file.imports
+      .map((imp) => ({ ...imp, named: imp.named?.filter((name) => !declaredTypes.has(name)) }))
+      .filter((imp) => imp.named?.length),
+  );
+
+  return [missingImports, cleanedContent.trim(), factories].filter(Boolean).join('\n\n').trim();
 }
