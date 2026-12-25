@@ -1,7 +1,11 @@
 import path from 'node:path';
 
 import type { ResolvedConfig } from '../../config/types.js';
-import { getConfigFileName, getFactoryFunctionName } from '../../utils/string-utils.js';
+import {
+  getConfigFileName,
+  getFactoryFunctionName,
+  getImportPath,
+} from '../../utils/string-utils.js';
 import type { ConfigFileModel, Import, PathGroupModel, SchemaModel } from '../types.js';
 
 export function buildConfigFiles(
@@ -22,7 +26,7 @@ export function buildConfigFiles(
     const imports: Import[] = [];
 
     const fromDir = path.dirname(filePath);
-    const relativePath = path.relative(fromDir, config.tsTypesPath);
+    const relativePath = getImportPath(fromDir, config.tsTypesPath);
 
     const requestSchemasSet = new Set<SchemaModel>();
     for (const handler of pathGroup.handlers) {

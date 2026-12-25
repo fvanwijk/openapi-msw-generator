@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type { ResolvedConfig } from '../../config/types.js';
 import {
+  getImportPath,
   getSchemaVariableName,
   getSeedFunctionName,
   toPascalCase,
@@ -26,7 +27,7 @@ export function buildHandlerFiles(
     }
     if (typeImports.size > 0) {
       const fromDir = path.dirname(filePath);
-      const relativePath = path.relative(fromDir, config.tsTypesPath);
+      const relativePath = getImportPath(fromDir, config.tsTypesPath);
       imports.push({
         from: relativePath,
         isType: true,

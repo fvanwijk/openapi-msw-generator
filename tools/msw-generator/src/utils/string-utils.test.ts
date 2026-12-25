@@ -1,4 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import path from 'node:path';
+
+import { describe, expect, it, vi } from 'vitest';
 
 import {
   convertPathParams,
@@ -7,6 +9,7 @@ import {
   getConfigFileName,
   getFactoryFunctionName,
   getHandlerName,
+  getImportPath,
   getMapperFunctionName,
   getSchemaVariableName,
   normalizeSchemaName,
@@ -146,6 +149,21 @@ describe('string-utils', () => {
     it('generates mapper function names', () => {
       expect(getMapperFunctionName('collection')).toBe('mapToCollectionItem');
       expect(getMapperFunctionName('query')).toBe('mapToQueryCondition');
+    });
+  });
+
+  describe('getImportPath', () => {
+    it('uses forward slashes on Windows', () => {
+      const relative = vi.spyOn(path, 'relative').mockImplementation(path.win32.relative);
+
+      expect(getImportPath('src/mocks/config', 'src/generated/api.ts')).toBe(
+        '../../generated/api.ts',
+      );
+      relative.mockRestore();
+    });
+
+    it('starts a path in the same directory with ./', () => {
+      expect(getImportPath('src/api', 'src/api/types.ts')).toBe('./types.ts');
     });
   });
 });

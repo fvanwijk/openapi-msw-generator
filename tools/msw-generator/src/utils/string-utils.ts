@@ -1,3 +1,5 @@
+import path from 'node:path';
+
 /**
  * Converts a string to camelCase.
  * Examples:
@@ -119,6 +121,17 @@ export function getCollectionName(schemaName: string): string {
  */
 export function getSchemaVariableName(schemaName: string): string {
   return `${toCamelCase(schemaName)}Schema`;
+}
+
+/**
+ * Generates the import specifier for a file, with forward slashes also on Windows.
+ * Examples:
+ * - ("src/mocks/config", "src/generated/api.ts") → "../../generated/api.ts"
+ * - ("src/api", "src/api/types.ts") → "./types.ts"
+ */
+export function getImportPath(fromDir: string, filePath: string): string {
+  const relativePath = path.relative(fromDir, filePath).replaceAll('\\', '/');
+  return relativePath.startsWith('../') ? relativePath : `./${relativePath}`;
 }
 
 /**

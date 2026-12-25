@@ -2,6 +2,7 @@ import path from 'node:path';
 
 import type { ResolvedConfig } from '../../config/types.js';
 import type { SchemaAnalysis } from '../../parser/schema-analyzer.js';
+import { getImportPath } from '../../utils/string-utils.js';
 import type { FactoriesFileModel, Import, SchemaModel } from '../types.js';
 
 export function buildFactoriesFile(
@@ -22,7 +23,7 @@ export function buildFactoriesFile(
 
     const sharedImports: Import[] = [];
     const fromDir = path.dirname(filePath);
-    const relativePath = path.relative(fromDir, config.tsTypesPath);
+    const relativePath = getImportPath(fromDir, config.tsTypesPath);
 
     const sharedTypes = sharedSchemaModels.map((s) => s.tsType).sort();
     if (sharedTypes.length > 0) {

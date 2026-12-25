@@ -307,7 +307,7 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
     ) {
       const start = node.getFullStart();
       const end = node.getEnd();
-      existingFactoriesMap.set(node.name.text, factoriesContent.slice(start, end).trimEnd());
+      existingFactoriesMap.set(node.name.text, factoriesContent.slice(start, end).trim());
       removalSpans.push({ end, start });
     }
   });

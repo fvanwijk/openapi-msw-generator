@@ -10,8 +10,8 @@ export const handlers = [
   http.all('*', async () => {
     await delay();
   }),
-  ...postsHandlers,
   ...postCommentsHandlers,
-  ...commentsHandlers,
   ...attachmentsHandlers,
+  ...commentsHandlers,
+  ...postsHandlers,
 ];

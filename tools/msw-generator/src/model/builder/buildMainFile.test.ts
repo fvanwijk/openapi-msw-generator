@@ -35,4 +35,14 @@ describe('buildMainFile', () => {
 
     expect(file.filePath).toBe('test/mocks/generated/handlers.ts');
   });
+
+  it('orders more specific paths before paths with params', () => {
+    const handlerFiles = ['/groups', '/groups/:id/items', '/groups/special/items'].map(
+      (key) => ({ fileName: 'x.ts', pathGroup: { identifier: key, key } }) as HandlerFileModel,
+    );
+
+    const file = buildMainFile(handlerFiles, { globalDelay: false } as ResolvedConfig);
+
+    expect(file.handlerFiles).toEqual(['/groups/special/items', '/groups/:id/items', '/groups']);
+  });
 });
