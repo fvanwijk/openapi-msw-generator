@@ -9,10 +9,8 @@ await commentCollection.createMany(3, seedComment);
 export const deletePostCommentsHandler = http.delete<{ id: string }, never, never>(
   '*/posts/:id/comments',
   async ({ params }) => {
-    const result = await commentCollection.delete((q) => q.where(mapToQueryCondition(params)));
-    return result
-      ? new HttpResponse(null, { status: 204 })
-      : new HttpResponse(null, { status: 404 });
+    await commentCollection.deleteMany((q) => q.where(mapToQueryCondition(params)));
+    return new HttpResponse(null, { status: 204 });
   },
 );
 

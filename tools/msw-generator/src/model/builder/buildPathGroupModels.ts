@@ -1,5 +1,6 @@
 import type { ResolvedConfig } from '../../config/types.js';
 import type { PathGroup } from '../../parser/path-grouper.js';
+import type { PathParam } from '../../parser/types.js';
 import {
   convertPathParams,
   getHandlerName,
@@ -100,23 +101,29 @@ export function buildPathGroupModels(
       };
     });
 
-    const allParams = new Map<string, string>();
+    // A param at the end of a path identifies the item itself, other params identify a parent
+    const allParams = new Map<string, PathParam>();
     for (const handler of handlers) {
-      for (const param of handler.pathParams) {
-        allParams.set(param.name, param.type);
+      const segments = handler.path.split('/').filter(Boolean);
+      for (const { name, type } of handler.pathParams) {
+        const index = segments.findIndex((s) => s === `{${name}}` || s === `:${name}`);
+        const isParent = index > 0 && index < segments.length - 1;
+        if (!allParams.has(name) || !isParent) {
+          allParams.set(name, {
+            name,
+            type,
+            ...(isParent && { parentSegment: segments[index - 1] }),
+          });
+        }
       }
     }
-    const pathParams = Array.from(allParams.entries()).map(([name, type]) => ({
-      name,
-      type,
-    }));
+    const pathParams = Array.from(allParams.values());
 
     const needsMapToQueryCondition = handlers.some(
       (h) => ['get', 'put', 'patch', 'delete'].includes(h.method) && h.pathParams.length > 0,
     );
     const needsMapToCollectionItem = handlers.some(
-      (h) =>
-        ['post', 'put', 'patch'].includes(h.method) && (h.pathParams.length > 0 || h.requestSchema),
+      (h) => ['post', 'put', 'patch'].includes(h.method) && h.requestSchema,
     );
 
     return {

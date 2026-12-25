@@ -46,8 +46,13 @@ export const putPostHandler = http.put<{ id: string }, PostPutRequest, Post>(
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
       data(item) {
         const updated = mapToCollectionItem(body, params);
+        // Keep the values that identify the item
+        const keys = Object.keys(mapToQueryCondition(params)).map((key) => [
+          key,
+          item[key as keyof typeof item],
+        ]);
         Object.keys(item).forEach((key) => delete item[key as keyof typeof item]);
-        Object.assign(item, updated);
+        Object.assign(item, updated, Object.fromEntries(keys));
       },
     });
     return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
@@ -60,8 +65,7 @@ export const patchPostHandler = http.patch<{ id: string }, PostPatchRequest, Pos
     const body = await request.json();
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
       data(item) {
-        const updated = mapToCollectionItem(body, params);
-        Object.assign(item, updated);
+        Object.assign(item, mapToCollectionItem({ ...item, ...body }, params));
       },
     });
     return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });

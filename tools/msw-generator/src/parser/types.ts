@@ -83,6 +83,7 @@ export interface ParsedHandler {
 export interface PathParam {
   name: string;
   type: string;
+  parentSegment?: string; // Set when the param identifies a parent resource, e.g. 'posts'
 }
 
 export interface ParsedSchema {

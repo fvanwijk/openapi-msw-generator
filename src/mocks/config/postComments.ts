@@ -12,19 +12,20 @@ export type CommentCollectionItem = Comment;
 export const commentSchema = createSchema<CommentCollectionItem>();
 
 export function seedComment(i: number): CommentCollectionItem {
-  return createComment({ id: String(i + 1) }, i);
+  return createComment({ id: String(i + 1), postId: '1' }, i);
 }
 
 export function mapToCollectionItem<
   TBody extends Partial<CommentCollectionItem> = Partial<CommentCollectionItem>,
->(body: TBody, _params?: PathParams): CommentCollectionItem {
-  return createComment(body);
-  // Customize this function to merge path params into the collection item:
-  // return createComment({ ...body, id: params?.id });
+>(body: TBody, params?: PathParams): CommentCollectionItem {
+  return createComment({
+    ...body,
+    ...(params?.id !== undefined && { postId: String(params.id) }),
+  });
 }
 
 export function mapToQueryCondition(params: PathParams): Condition<CommentCollectionItem> {
   return {
-    id: Array.isArray(params.id) ? params.id[0] : params.id,
+    ...(params.id !== undefined && { postId: String(params.id) }),
   };
 }

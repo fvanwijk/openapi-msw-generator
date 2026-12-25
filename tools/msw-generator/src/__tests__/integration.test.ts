@@ -4,6 +4,7 @@ import { join, resolve } from 'path';
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
+import { runPostHooks } from '../generator/file-generator';
 const TEST_DIR = resolve(__dirname, '../../test-output');
 const FIXTURES_DIR = resolve(__dirname, './fixtures');
 
@@ -539,7 +540,7 @@ describe('Integration Tests', () => {
         "import { commentSchema, mapToQueryCondition, seedComment } from '../config/postComments.ts';",
       );
       expect(handlerContent).toContain(
-        'const result = await commentCollection.delete((q) => q.where(mapToQueryCondition(params)));',
+        'await commentCollection.deleteMany((q) => q.where(mapToQueryCondition(params)));',
       );
       expect(handlerContent).toContain('async ({ params }) =>');
       expect(configContent).toContain(
@@ -595,6 +596,11 @@ describe('Integration Tests', () => {
   });
 
   describe('Post Hooks', () => {
-    it.todo('should execute post hooks after generation');
+    it('fails when a hook fails, after running the other hooks', async () => {
+      const marker = join(TEST_DIR, 'ran');
+
+      await expect(runPostHooks(['exit 1', `touch "${marker}"`])).rejects.toThrow('exit 1');
+      expect(existsSync(marker)).toBe(true);
+    });
   });
 });

@@ -1,0 +1,214 @@
+{
+  "openapi": "3.1.0",
+  "info": { "title": "Behaviour", "version": "1.0.0" },
+  "paths": {
+    "/posts": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Created" } } }
+          }
+        }
+      }
+    },
+    "/posts/special": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Post" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostRequest" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      },
+      "patch": {
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/PostPatch" } } }
+        },
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Post" } } }
+          }
+        }
+      }
+    },
+    "/posts/{id}/comments": {
+      "parameters": [{ "name": "id", "in": "path", "required": true, "schema": { "type": "string" } }],
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Comment" } }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/CommentRequest" } } }
+        },
+        "responses": {
+          "201": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Comment" } } }
+          }
+        }
+      },
+      "put": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Created" } } }
+          }
+        }
+      },
+      "delete": { "responses": { "204": { "description": "ok" } } }
+    },
+    "/settings": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Setting" } }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "requestBody": {
+          "content": { "application/json": { "schema": { "$ref": "#/components/schemas/Setting" } } }
+        },
+        "responses": { "204": { "description": "ok" } }
+      }
+    },
+    "/profiles": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/user.profile" } }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/maybes": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok",
+            "content": {
+              "application/json": {
+                "schema": { "type": "array", "items": { "$ref": "#/components/schemas/Maybe" } }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Post": {
+        "type": "object",
+        "required": ["id", "title", "body"],
+        "properties": {
+          "id": { "type": "string" },
+          "title": { "type": "string" },
+          "body": { "type": "string" }
+        }
+      },
+      "PostRequest": {
+        "type": "object",
+        "required": ["title"],
+        "properties": { "title": { "type": "string" } }
+      },
+      "PostPatch": { "type": "object", "properties": { "title": { "type": "string" } } },
+      "Comment": {
+        "type": "object",
+        "required": ["id", "postId", "text"],
+        "properties": {
+          "id": { "type": "string" },
+          "postId": { "type": "string" },
+          "text": { "type": "string" }
+        }
+      },
+      "CommentRequest": {
+        "type": "object",
+        "required": ["text"],
+        "properties": { "text": { "type": "string" } }
+      },
+      "Created": {
+        "type": "object",
+        "required": ["createdId"],
+        "properties": { "createdId": { "type": "string" } }
+      },
+      "Setting": {
+        "type": "object",
+        "required": ["theme"],
+        "properties": { "theme": { "type": "string" } }
+      },
+      "user.profile": {
+        "type": "object",
+        "required": ["id"],
+        "properties": { "id": { "type": "string" } }
+      },
+      "Maybe": {
+        "type": ["object", "null"],
+        "required": ["id"],
+        "properties": { "id": { "type": "string" } }
+      }
+    }
+  }
+}

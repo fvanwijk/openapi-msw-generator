@@ -7,7 +7,11 @@ import {
   toPascalCase,
 } from '../utils/string-utils.js';
 
-export function generateHandler(handler: HandlerModel, collectionName?: string): string {
+export function generateHandler(
+  handler: HandlerModel,
+  collectionName?: string,
+  collectionSchema?: string,
+): string {
   const {
     name,
     method,
@@ -35,81 +39,81 @@ export function generateHandler(handler: HandlerModel, collectionName?: string):
   let handlerBody: string;
   let usesParams = false; // Track if params are actually used
 
-  if (method === 'get') {
-    if (useCollection && collectionName) {
-      if (hasParams && !isArray) {
-        // GET by ID (single item)
-        usesParams = true;
-        handlerBody = `const item = ${collectionName}.findFirst((q) => q.where(mapToQueryCondition(params)));
-return item ? HttpResponse.json(item) : new HttpResponse(null, { status: 404 });`;
-      } else if (isArray) {
-        // GET collection (with or without filtering by params)
-        if (hasParams) {
-          usesParams = true;
-          handlerBody = `const items = ${collectionName}.findMany((q) => q.where(mapToQueryCondition(params)));
-return HttpResponse.json(items);`;
-        } else {
-          handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
-return HttpResponse.json(items);`;
-        }
-      } else {
-        // GET all (no params, not array - shouldn't happen but fallback)
-        handlerBody = `const items = ${collectionName}.findMany((q) => q.where({}));
-return HttpResponse.json(items);`;
-      }
-    } else {
-      handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
-    }
+  const emptyResponse = `return new HttpResponse(null, { status: ${statusCode} });`;
+  const condition = hasParams ? 'mapToQueryCondition(params)' : '{}';
+  const mapperParams = hasParams ? ', params' : '';
+  // The collection can hold another type than this endpoint responds with
+  const json = (value: string, options = '') =>
+    `HttpResponse.json(${value}${
+      collectionSchema && responseSchema !== collectionSchema
+        ? ` as unknown as ${responseType}`
+        : ''
+    }${options})`;
+
+  if (!useCollection || !collectionName) {
+    handlerBody = emptyResponse;
   } else if (method === 'post') {
-    if (useCollection && collectionName && requestSchema) {
-      if (hasParams) {
-        usesParams = true;
-      }
-      handlerBody = `const created = await ${collectionName}.create(mapToCollectionItem(body${
-        hasParams ? ', params' : ''
-      }));
-return HttpResponse.json(created, { status: ${statusCode} });`;
+    if (requestSchema) {
+      usesParams = hasParams;
+      const create = `await ${collectionName}.create(mapToCollectionItem(body${mapperParams}));`;
+      handlerBody = responseSchema
+        ? `const created = ${create}
+return ${json('created', `, { status: ${statusCode} }`)};`
+        : `${create}
+${emptyResponse}`;
     } else {
-      handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
+      handlerBody = emptyResponse;
     }
-  } else if (method === 'put' || method === 'patch') {
-    if (useCollection && collectionName) {
-      usesParams = true;
-      handlerBody = `const result = await ${collectionName}.update((q) => q.where(mapToQueryCondition(params)), {
+  } else if ((method === 'put' || method === 'patch') && requestSchema) {
+    usesParams = hasParams;
+    const apply =
+      method === 'patch'
+        ? `Object.assign(item, mapToCollectionItem({ ...item, ...body }${mapperParams}));`
+        : `const updated = mapToCollectionItem(body${mapperParams});${
+            hasParams
+              ? `
+      // Keep the values that identify the item
+      const keys = Object.keys(${condition}).map((key) => [key, item[key as keyof typeof item]]);`
+              : ''
+          }
+      Object.keys(item).forEach((key) => delete item[key as keyof typeof item]);
+      Object.assign(item, updated${hasParams ? ', Object.fromEntries(keys)' : ''});`;
+    handlerBody = `const result = await ${collectionName}.update((q) => q.where(${condition}), {
     data(item) {
-      const updated = mapToCollectionItem(body, params);
-      ${
-        method === 'put'
-          ? `Object.keys(item).forEach(key => delete item[key as keyof typeof item]);
-      `
-          : ''
-      }Object.assign(item, updated);
+      ${apply}
     },
   });
-  return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });`;
-    } else {
-      handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
-    }
+  return result ? ${responseSchema ? json('result') : `new HttpResponse(null, { status: ${statusCode} })`} : new HttpResponse(null, { status: 404 });`;
   } else if (method === 'delete') {
-    if (useCollection && collectionName) {
-      if (hasParams) {
-        usesParams = true;
-        handlerBody = `const result = await ${collectionName}.delete((q) => q.where(mapToQueryCondition(params)));
+    usesParams = hasParams;
+    // A path ending in a param is a single item, other paths are (sub)collections
+    if (hasParams && /\/:\w+$/.test(mswPath)) {
+      handlerBody = `const result = await ${collectionName}.delete((q) => q.where(${condition}));
   return result ? new HttpResponse(null, { status: 204 }) : new HttpResponse(null, { status: 404 });`;
-      } else {
-        handlerBody = `await ${collectionName}.deleteMany((q) => q.where({}));
-return new HttpResponse(null, { status: 204 });`;
-      }
     } else {
-      handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
+      handlerBody = `await ${collectionName}.deleteMany((q) => q.where(${condition}));
+return new HttpResponse(null, { status: 204 });`;
+    }
+  } else if (responseSchema) {
+    // GET, and PUT or PATCH without a request body
+    usesParams = hasParams;
+    if (hasParams && !isArray) {
+      handlerBody = `const item = ${collectionName}.findFirst((q) => q.where(${condition}));
+return item ? ${json('item')} : new HttpResponse(null, { status: 404 });`;
+    } else {
+      handlerBody = `const items = ${collectionName}.findMany((q) => q.where(${condition}));
+return ${json('items')};`;
     }
   } else {
-    handlerBody = `return new HttpResponse(null, { status: ${statusCode} });`;
+    handlerBody = emptyResponse;
   }
 
   // Combine params and request into single destructure
   const needsRequest =
-    (method === 'post' || method === 'put' || method === 'patch') && requestSchema;
+    useCollection &&
+    !!collectionName &&
+    (method === 'post' || method === 'put' || method === 'patch') &&
+    requestSchema;
   let handlerParams = '';
   if (usesParams && needsRequest) {
     handlerParams = '{ params, request }';
@@ -149,7 +153,7 @@ export function generateHandlerFile(file: HandlerFileModel): string {
   }
 
   const handlers = file.handlers
-    .map((handler) => generateHandler(handler, collectionName))
+    .map((handler) => generateHandler(handler, collectionName, file.collectionSchema))
     .join('\n\n');
 
   const handlerNames = file.handlers.map((h) => h.name).join(',\n  ');

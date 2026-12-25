@@ -102,6 +102,16 @@ By default, files are written under `src/mocks`. You can override this with `out
 
 Without `force`, your code in `config/` is kept. The generator only adds the declarations and factories that are missing. With `force`, these files are overwritten.
 
+## Behaviour of the mocks
+
+- `PATCH` merges the request body into the item, `PUT` replaces the item. Both go through `mapToCollectionItem`.
+- A path ending in a param (`/posts/{id}`) addresses one item. On other paths, `DELETE` removes all matching items.
+- Params of a parent resource map to a key named after it: the `{id}` in `/posts/{id}/comments` is `postId`. New items get this key, and the three seeded items belong to parent `1`. Change this in `mapToQueryCondition`, `mapToCollectionItem` and the seed function.
+- Each path has its own collection, so `/comments` and `/posts/{id}/comments` don't share data. To share it, add these endpoints to `ignoreEndpoints` and write your own handlers.
+- The generator fails when a post hook fails.
+
+Existing config files are not changed. To get the parent keys in them, edit those functions or regenerate the file.
+
 ## Private fields
 
 To store fields in a collection that are not part of the API types, extend the item type in `config/{resource}.ts` and fill the fields where TypeScript asks for them:

@@ -25,6 +25,6 @@ export function mapToCollectionItem<
 
 export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
   return {
-    id: Array.isArray(params.id) ? params.id[0] : params.id,
+    ...(params.id !== undefined && { id: String(params.id) }),
   };
 }

@@ -28,7 +28,7 @@ export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = 
 
 export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
   return {
-    id: (Array.isArray(params.id) ? params.id[0] : params.id),
+    ...(params.id !== undefined && { id: String(params.id) }),
   };
 }"
 `;
@@ -74,8 +74,10 @@ export const putPostHandler = http.put<{ id: string }, Post, Post>(
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
         data(item) {
           const updated = mapToCollectionItem(body, params);
-          Object.keys(item).forEach(key => delete item[key as keyof typeof item]);
-          Object.assign(item, updated);
+          // Keep the values that identify the item
+          const keys = Object.keys(mapToQueryCondition(params)).map((key) => [key, item[key as keyof typeof item]]);
+          Object.keys(item).forEach((key) => delete item[key as keyof typeof item]);
+          Object.assign(item, updated, Object.fromEntries(keys));
         },
       });
       return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
@@ -88,8 +90,7 @@ export const patchPostHandler = http.patch<{ id: string }, Post, Post>(
   const body = await request.json();
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
         data(item) {
-          const updated = mapToCollectionItem(body, params);
-          Object.assign(item, updated);
+          Object.assign(item, mapToCollectionItem({ ...item, ...body }, params));
         },
       });
       return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });
@@ -164,21 +165,23 @@ export type PostCollectionItem = Post;
 export const postSchema = createSchema<PostCollectionItem>();
 
 export function seedPost(i: number): PostCollectionItem {
-  return createPost({ id: String(i + 1) }, i);
+  return createPost({ id: String(i + 1), userId: 1 }, i);
 }
 
 export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
   body: TBody,
-  _params?: PathParams,
+  params?: PathParams,
 ): PostCollectionItem {
-  return createPost(body);
-  // Customize this function to merge path params into the collection item:
-  // return createPost({ ...body, id: params?.id });
+  return createPost({
+    ...body,
+    ...(params?.userId !== undefined && { userId: Number(params.userId) }),
+  });
 }
 
 export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
   return {
-    userId: Number((Array.isArray(params.userId) ? params.userId[0] : params.userId)),
+    ...(params.userId !== undefined && { userId: Number(params.userId) }),
+    ...(params.postId !== undefined && { id: String(params.postId) }),
   };
 }"
 `;
@@ -309,8 +312,8 @@ export const postNotificationsHandler = http.post<never, NotificationRequest, ne
   '*/notifications',
   async ({ request }) => {
   const body = await request.json();
-    const created = await notificationRequestCollection.create(mapToCollectionItem(body));
-    return HttpResponse.json(created, { status: 204 });
+    await notificationRequestCollection.create(mapToCollectionItem(body));
+    return new HttpResponse(null, { status: 204 });
   }
 );
 

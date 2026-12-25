@@ -280,7 +280,7 @@ export function createPost(): Post {
       expect(result).toMatchInlineSnapshot(`
         "export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
-            id: (Array.isArray(params.id) ? params.id[0] : params.id),
+            ...(params.id !== undefined && { id: String(params.id) }),
           };
         }"
       `);
@@ -302,7 +302,7 @@ export function createPost(): Post {
       expect(result).toMatchInlineSnapshot(`
         "export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
-            count: Number((Array.isArray(params.count) ? params.count[0] : params.count)),
+            ...(params.count !== undefined && { count: Number(params.count) }),
           };
         }"
       `);
@@ -329,8 +329,8 @@ export function createPost(): Post {
       expect(result).toMatchInlineSnapshot(`
         "export function mapToQueryCondition(params: PathParams): Condition<CommentCollectionItem> {
           return {
-            postId: (Array.isArray(params.postId) ? params.postId[0] : params.postId),
-            commentId: Number((Array.isArray(params.commentId) ? params.commentId[0] : params.commentId)),
+            ...(params.postId !== undefined && { postId: String(params.postId) }),
+            ...(params.commentId !== undefined && { commentId: Number(params.commentId) }),
           };
         }"
       `);
@@ -384,7 +384,7 @@ export function createPost(): Post {
         { name: 'userId', type: 'string' },
       ]);
 
-      expect(result).toContain('Array.isArray(params.postId) ? params.postId[0] : params.postId');
+      expect(result).toContain('postId: String(params.postId)');
       expect(result).not.toContain('userId');
     });
   });
@@ -440,7 +440,7 @@ export function createPost(): Post {
 
         export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
-            id: (Array.isArray(params.id) ? params.id[0] : params.id),
+            ...(params.id !== undefined && { id: String(params.id) }),
           };
         }"
       `);

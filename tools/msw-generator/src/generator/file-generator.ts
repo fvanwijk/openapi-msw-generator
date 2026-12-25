@@ -121,6 +121,7 @@ export async function runPostHooks(hooks: string[]): Promise<void> {
   const { promisify } = await import('util');
   const execAsync = promisify(exec);
 
+  const failed: string[] = [];
   for (const hook of hooks) {
     console.log(`  Running: ${hook}`);
     try {
@@ -128,8 +129,12 @@ export async function runPostHooks(hooks: string[]): Promise<void> {
       if (stdout) console.log(stdout);
       if (stderr) console.error(stderr);
     } catch (error) {
-      console.error(`  ✗ Failed to run hook: ${hook}`);
       console.error(error);
+      failed.push(hook);
     }
+  }
+
+  if (failed.length) {
+    throw new Error(`Post hook(s) failed: ${failed.join(', ')}`);
   }
 }

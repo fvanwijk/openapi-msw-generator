@@ -49,8 +49,10 @@ exports[`templates/handler > generateHandler > generates PUT handler with params
     const result = await postCollection.update((q) => q.where(mapToQueryCondition(params)), {
         data(item) {
           const updated = mapToCollectionItem(body, params);
-          Object.keys(item).forEach(key => delete item[key as keyof typeof item]);
-          Object.assign(item, updated);
+          // Keep the values that identify the item
+          const keys = Object.keys(mapToQueryCondition(params)).map((key) => [key, item[key as keyof typeof item]]);
+          Object.keys(item).forEach((key) => delete item[key as keyof typeof item]);
+          Object.assign(item, updated, Object.fromEntries(keys));
         },
       });
       return result ? HttpResponse.json(result) : new HttpResponse(null, { status: 404 });

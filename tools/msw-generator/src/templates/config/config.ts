@@ -6,12 +6,15 @@ import type {
   ConfigFileModel,
   FactoriesFileModel,
   Import,
+  PropertyModel,
   SchemaModel,
 } from '../../model/types.js';
+import type { PathParam } from '../../parser/types.js';
 import {
   getCollectionItemTypeName,
   getFactoryFunctionName,
   getSeedFunctionName,
+  toCamelCase,
 } from '../../utils/string-utils.js';
 import { formatPropertyValue, generateImports } from '../helpers.js';
 import { generateSchemaExport } from '../schema.js';
@@ -72,9 +75,41 @@ ${propertyLines.join('\n')}
 }`;
 }
 
+interface PathKey {
+  param: PathParam;
+  property: PropertyModel;
+}
+
+// Finds the property that each path param refers to, e.g. the {id} in /posts/{id}/comments is postId
+function getPathKeys(schema: SchemaModel, pathParams: PathParam[]): PathKey[] {
+  return pathParams.flatMap((param) => {
+    const { name, parentSegment } = param;
+    let candidates = [name, 'id'];
+    if (parentSegment) {
+      const parent = toCamelCase(parentSegment.replace(/ies$/, 'y').replace(/s$/, ''));
+      candidates = [...(name === 'id' ? [] : [name]), `${parent}Id`];
+    }
+    const property = candidates
+      .map((candidate) => schema.properties?.[candidate])
+      .find((candidate) => candidate && !candidate.isArray);
+
+    return property ? [{ param, property }] : [];
+  });
+}
+
+function isNumber({ type }: PropertyModel): boolean {
+  return type === 'number' || type === 'integer';
+}
+
+function generateKeyFromParams({ param, property }: PathKey, params = 'params'): string {
+  const value = `${isNumber(property) ? 'Number' : 'String'}(params.${param.name})`;
+  return `...(${params}.${param.name} !== undefined && { ${property.name}: ${value} }),`;
+}
+
 export function generateMapper(
   responseSchema: SchemaModel,
   requestSchemas?: SchemaModel[],
+  pathParams: PathParam[] = [],
 ): string {
   const functionName = getFactoryFunctionName(responseSchema.name);
   const itemType = getCollectionItemTypeName(responseSchema.name);
@@ -83,7 +118,24 @@ export function generateMapper(
   const isObject = responseSchema.type === 'object';
   if (isObject) {
     const bodyType = `Partial<${itemType}>${responseSchema.nullable ? ' | null' : ''}`;
-    return `export function mapToCollectionItem<TBody extends ${bodyType} = Partial<${itemType}>>(
+    const signature = `export function mapToCollectionItem<TBody extends ${bodyType} = Partial<${itemType}>>(`;
+    const parentKeys = getPathKeys(responseSchema, pathParams).filter(
+      (key) => key.param.parentSegment,
+    );
+
+    if (parentKeys.length) {
+      return `${signature}
+  body: TBody,
+  params?: PathParams,
+): ${itemType} {
+  return ${functionName}({
+    ...body,
+${parentKeys.map((key) => `    ${generateKeyFromParams(key, 'params?')}`).join('\n')}
+  });
+}`;
+    }
+
+    return `${signature}
   body: TBody,
   _params?: PathParams,
 ): ${itemType} {
@@ -101,7 +153,7 @@ export function generateMapper(
 }`;
 }
 
-export function generateSeed(schema: SchemaModel): string {
+export function generateSeed(schema: SchemaModel, pathParams: PathParam[] = []): string {
   const signature = (param: string) =>
     `export function ${getSeedFunctionName(schema.name)}(${param}: number): ${getCollectionItemTypeName(schema.name)}`;
 
@@ -115,57 +167,45 @@ export function generateSeed(schema: SchemaModel): string {
   }
 
   const idType = schema.properties?.['id']?.type;
-  let overrides = '{}';
+  const overrides = [];
   if (idType === 'string') {
-    overrides = '{ id: String(i + 1) }';
+    overrides.push('id: String(i + 1)');
   } else if (idType === 'number' || idType === 'integer') {
-    overrides = '{ id: i + 1 }';
+    overrides.push('id: i + 1');
+  }
+  // Seed nested resources under the first parent, so that /posts/1/comments has data
+  for (const { param, property } of getPathKeys(schema, pathParams)) {
+    if (param.parentSegment && (property.type === 'string' || isNumber(property))) {
+      overrides.push(`${property.name}: ${isNumber(property) ? '1' : "'1'"}`);
+    }
   }
 
   return `${signature('i')} {
-  return ${getFactoryFunctionName(schema.name)}(${overrides}, i);
+  return ${getFactoryFunctionName(schema.name)}(${overrides.length ? `{ ${overrides.join(', ')} }` : '{}'}, i);
 }`;
 }
 
-export function generateConverter(
-  schema: SchemaModel,
-  pathParams: Array<{ name: string; type: string }>,
-): string {
+export function generateConverter(schema: SchemaModel, pathParams: PathParam[]): string {
   if (pathParams.length === 0) return '';
 
   const itemType = getCollectionItemTypeName(schema.name);
-
-  // Filter params that exist as properties in the schema
-  const schemaProperties = schema.properties ? Object.keys(schema.properties) : [];
-  const matchingParams = pathParams.filter((param) => schemaProperties.includes(param.name));
+  const keys = getPathKeys(schema, pathParams);
 
   // If no params match, return an empty object
-  if (matchingParams.length === 0) {
+  if (keys.length === 0) {
     return `export function mapToQueryCondition(_params: PathParams): Condition<${itemType}> {
   return {};
 }`;
   }
 
-  const conversions = matchingParams.map((param) => {
-    // Handle PathParams being string | string[] by converting array to string first
-    const paramAccess = `params.${param.name}`;
-    const stringValue = `(Array.isArray(${paramAccess}) ? ${paramAccess}[0] : ${paramAccess})`;
-    const converter =
-      param.type === 'number' || param.type === 'integer' ? `Number(${stringValue})` : stringValue;
-    return `    ${param.name}: ${converter},`;
-  });
-
   return `export function mapToQueryCondition(params: PathParams): Condition<${itemType}> {
   return {
-${conversions.join('\n')}
+${keys.map((key) => `    ${generateKeyFromParams(key)}`).join('\n')}
   };
 }`;
 }
 
-export function generateConfigFile(
-  file: ConfigFileModel,
-  pathParams: Array<{ name: string; type: string }> = [],
-): string {
+export function generateConfigFile(file: ConfigFileModel, pathParams: PathParam[] = []): string {
   const imports = generateImports(file.imports);
 
   const itemType = `// The type of the items in the collection. Extend it to store private fields:
@@ -173,7 +213,7 @@ export function generateConfigFile(
 export type ${getCollectionItemTypeName(file.schema.name)} = ${getEntityType(file.schema)};`;
 
   // Generate mapper
-  const mapper = generateMapper(file.schema, file.requestSchemas);
+  const mapper = generateMapper(file.schema, file.requestSchemas, pathParams);
 
   // Generate converter if needed
   const converter = pathParams.length > 0 ? generateConverter(file.schema, pathParams) : '';
@@ -182,7 +222,7 @@ export type ${getCollectionItemTypeName(file.schema.name)} = ${getEntityType(fil
     imports,
     itemType,
     generateSchemaExport(file.schema.name),
-    generateSeed(file.schema),
+    generateSeed(file.schema, pathParams),
     mapper,
   ];
 
