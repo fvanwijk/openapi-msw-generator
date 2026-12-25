@@ -1,0 +1,646 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "JSON Placeholder",
+    "description": "Free fake API for testing and prototyping.",
+    "version": "0.1.0"
+  },
+  "externalDocs": {
+    "description": "JSON Placeholder's guide",
+    "url": "https://jsonplaceholder.typicode.com/guide"
+  },
+  "servers": [
+    {
+      "url": "https://jsonplaceholder.typicode.com",
+      "description": "JSON Placeholder"
+    }
+  ],
+  "paths": {
+    "/posts": {
+      "get": {
+        "operationId": "GetPosts",
+        "tags": ["posts"],
+        "summary": "Returns all posts",
+        "responses": {
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/post"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["posts"],
+        "summary": "Create a new post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "A post was created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/post"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "DeletePosts",
+        "tags": ["posts"],
+        "summary": "Delete all posts",
+        "responses": {
+          "204": {
+            "description": "All went well"
+          }
+        }
+      }
+    },
+    "/posts/bulk": {
+      "post": {
+        "tags": ["posts"],
+        "summary": "Create multiple new posts",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postBulkPostRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Posts were created"
+          }
+        }
+      }
+    },
+    "/posts/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "ID of the post",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["post"],
+        "summary": "Get a single post",
+        "responses": {
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["post"],
+        "summary": "Update a post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postPutRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Post is locked"
+          },
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": ["post"],
+        "summary": "Partially update a post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/postPatchRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "403": {
+            "description": "Post is locked"
+          },
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/post"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["post"],
+        "summary": "Delete a post",
+        "responses": {
+          "403": {
+            "description": "Post is locked"
+          },
+          "204": {
+            "description": "All went well"
+          },
+          "404": {
+            "description": "Post not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/posts/{id}/comments": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "ID of the post",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "delete": {
+        "operationId": "DeletePostComments",
+        "tags": ["comment"],
+        "summary": "Delete all comments of a post",
+        "responses": {
+          "204": {
+            "description": "All went well"
+          }
+        }
+      }
+    },
+    "/comments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "ID of the comment",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["comment"],
+        "summary": "Get a single comment",
+        "responses": {
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/comment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Comment not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attachments/{id}": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "description": "ID of the attachment",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "tags": ["attachment"],
+        "summary": "Get a single attachment",
+        "responses": {
+          "200": {
+            "description": "All went well",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/attachment"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Attachment not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {}
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "post": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "userId",
+          "highlightedComment",
+          "comments",
+          "isPublic",
+          "category",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "user": {
+            "$ref": "#/components/schemas/user"
+          },
+          "attachment": {
+            "$ref": "#/components/schemas/attachment"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          }
+        }
+      },
+      "postPostRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "userId",
+          "highlightedComment",
+          "comments",
+          "isPublic",
+          "category",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          }
+        }
+      },
+      "postBulkPostRequest": {
+        "type": "object",
+        "required": ["posts"],
+        "properties": {
+          "posts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/post"
+            },
+            "description": "List of posts to create"
+          }
+        }
+      },
+      "postPutRequest": {
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "body",
+          "userId",
+          "highlightedComment",
+          "comments",
+          "isPublic",
+          "category",
+          "tags"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          }
+        }
+      },
+      "postPatchRequest": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the post"
+          },
+          "title": {
+            "type": "string",
+            "description": "Title of the post"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the post"
+          },
+          "userId": {
+            "type": "number",
+            "description": "ID of the user who created the post"
+          },
+          "highlightedComment": {
+            "nullable": true,
+            "$ref": "#/components/schemas/comment",
+            "description": "Most important comment"
+          },
+          "comments": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/comment"
+            },
+            "description": "Comments on the post"
+          },
+          "isPublic": {
+            "type": "boolean",
+            "description": "Whether the post is public"
+          },
+          "category": {
+            "description": "Category of the post",
+            "enum": ["tech", "lifestyle", "education", "entertainment"]
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/tag"
+            }
+          }
+        }
+      },
+      "attachment": {
+        "type": "string",
+        "format": "binary"
+      },
+      "comment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "ID of the comment"
+          },
+          "postId": {
+            "type": "string",
+            "description": "ID of the post the comment belongs to"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the comment author"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email of the comment author"
+          },
+          "body": {
+            "type": "string",
+            "description": "Body of the comment"
+          },
+          "user": {
+            "$ref": "#/components/schemas/user"
+          }
+        }
+      },
+      "tag": {
+        "description": "Tags associated with the post",
+        "enum": ["draft", "public", "featured", "archived"]
+      },
+      "user": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "number",
+            "description": "ID of the user"
+          },
+          "name": {
+            "type": "string",
+            "description": "Name of the user"
+          },
+          "username": {
+            "type": "string",
+            "description": "Username of the user"
+          },
+          "email": {
+            "type": "string",
+            "description": "Email of the user"
+          }
+        }
+      }
+    }
+  }
+}

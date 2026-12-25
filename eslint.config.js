@@ -13,7 +13,9 @@ import tseslint from "typescript-eslint";
 /** @type {import('@typescript-eslint/utils').TSESLint.FlatConfig.ConfigFile} */
 // @ts-expect-error sortKeysFixPlugin has a type issue
 export default [
-  { ignores: ["**/dist", "src/generated", "public/mockServiceWorker.js"] },
+  {
+    ignores: ["**/dist", "examples/*/src/generated", "examples/*/public/mockServiceWorker.js"],
+  },
   jsPlugin.configs.recommended,
   ...tseslint.configs.recommended,
   {

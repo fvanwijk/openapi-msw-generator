@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - run: npm install -g npm@12.2.3
+
+      # Also builds the generator through the `prepare` script
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npm test -- run
+
+      - name: Regenerate the example
+        run: npm run generate -w examples/react-app
+
+      - name: Check that the committed code is up to date and hand edits are kept
+        run: |
+          git add --all
+          git diff --cached --exit-code
+
+      - run: npm test -w examples/react-app
+
+      - run: npm run build -w examples/react-app

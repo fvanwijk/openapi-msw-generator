@@ -11,6 +11,10 @@ node_modules
 dist
 dist-ssr
 *.local
+*.tsbuildinfo
+
+# Output of the integration tests
+test-output*/
 
 # Specs of real projects, for local testing only. openapi.json is the public example.
 openapi.*.json
