@@ -535,22 +535,63 @@ describe('Integration Tests', () => {
       const configContent = readFileSync(join(configDir, 'postComments.ts'), 'utf-8');
 
       expect(handlerContent).toContain("import { Collection } from '@msw/data';");
-      expect(handlerContent).toContain("import { commentSchema } from './schemas.ts';");
       expect(handlerContent).toContain(
-        "import { mapToQueryCondition } from '../config/postComments.ts';",
+        "import { commentSchema, mapToQueryCondition, seedComment } from '../config/postComments.ts';",
       );
       expect(handlerContent).toContain(
         'const result = await commentCollection.delete((q) => q.where(mapToQueryCondition(params)));',
       );
       expect(handlerContent).toContain('async ({ params }) =>');
       expect(configContent).toContain(
-        'export function mapToQueryCondition(params: PathParams): Condition<Comment>',
+        'export function mapToQueryCondition(params: PathParams): Condition<CommentCollectionItem>',
       );
     });
   });
 
   describe('File Preservation', () => {
-    it.todo('should not overwrite config files without force flag');
+    it('keeps custom code and adds what is missing to existing config files', () => {
+      const configDir = join(TEST_DIR, 'src/mocks/config');
+      mkdirSync(configDir, { recursive: true });
+      writeFileSync(
+        join(configDir, 'posts.ts'),
+        `export function mapToCollectionItem() {
+  return 'custom';
+}
+`,
+      );
+      writeFileSync(
+        join(configDir, 'factories.ts'),
+        `export function createMyHelper() {
+  return 'helper';
+}
+`,
+      );
+      const configPath = join(TEST_DIR, 'test.config.ts');
+      writeFileSync(
+        configPath,
+        `export default {
+  openApiPath: '${join(FIXTURES_DIR, 'complete-crud-openapi.json')}',
+  tsTypesPath: '${join(FIXTURES_DIR, 'complete-crud-types.ts')}',
+};`,
+      );
+      const generator = join(__dirname, '../../dist/index.js');
+      const generate = () =>
+        execSync(`node ${generator} --config ${configPath}`, { cwd: TEST_DIR, stdio: 'pipe' });
+
+      generate();
+      const posts = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
+
+      expect(posts).toContain("return 'custom';");
+      expect(posts.match(/function mapToCollectionItem/g)).toHaveLength(1);
+      expect(posts).toContain("import { createSchema } from '../generated/schemas.ts';");
+      expect(posts).toContain('export const postSchema = createSchema<PostCollectionItem>();');
+      expect(posts).toContain('export function seedPost(i: number): PostCollectionItem');
+      expect(readFileSync(join(configDir, 'factories.ts'), 'utf-8')).toContain('createMyHelper');
+
+      generate();
+
+      expect(readFileSync(join(configDir, 'posts.ts'), 'utf-8')).toBe(posts);
+    });
   });
 
   describe('Post Hooks', () => {

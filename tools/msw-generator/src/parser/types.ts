@@ -51,7 +51,8 @@ export interface MediaTypeObject {
 }
 
 export interface SchemaObject {
-  type?: string; // TODO: string[] is already supported on properties but not on root level
+  type?: string | string[];
+  nullable?: boolean; // OpenAPI 3.0 alternative for a 'null' type
   format?: string;
   properties?: Record<string, SchemaObject | ReferenceObject>;
   items?: SchemaObject | ReferenceObject;

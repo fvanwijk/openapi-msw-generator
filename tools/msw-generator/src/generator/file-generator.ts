@@ -1,8 +1,12 @@
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'fs';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
 import { dirname, resolve } from 'path';
 
 import type { GenerationModel } from '../model/types.js';
-import { generateConfigFile, generateFactoriesFile } from '../templates/config/config.js';
+import {
+  addMissingDeclarations,
+  generateConfigFile,
+  generateFactoriesFile,
+} from '../templates/config/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
 import { generateSchemaFile } from '../templates/schema.js';
@@ -42,12 +46,6 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
   for (const file of files.configs) {
     const filePath = resolve(process.cwd(), file.filePath);
 
-    // Skip if file exists and force is false
-    if (existsSync(filePath) && !config.force) {
-      console.log(`  Skipping ${file.fileName} (already exists, use --force to overwrite)`);
-      continue;
-    }
-
     // Find path params for this schema (case-insensitive comparison)
     const pathGroup = model.pathGroups.find(
       (g) => getConfigFileName(g.identifier) === file.fileName,
@@ -55,6 +53,23 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
     const pathParams = pathGroup?.pathParams || [];
 
     const content = generateConfigFile(file, pathParams);
+
+    // Keep the existing code, unless force is true
+    if (existsSync(filePath) && !config.force) {
+      const updated = addMissingDeclarations(
+        readFileSync(filePath, 'utf-8'),
+        content,
+        file.imports,
+      );
+      if (updated) {
+        console.log(`  Adding missing code to ${file.fileName}`);
+        await writeFile(file.filePath, updated);
+      } else {
+        console.log(`  Skipping ${file.fileName} (already exists, use --force to overwrite)`);
+      }
+      continue;
+    }
+
     await writeFile(file.filePath, content);
   }
 
@@ -74,7 +89,7 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
 
   // Generate schema file
   console.log('\nGenerating schema file...');
-  const schemaContent = generateSchemaFile(files.schemas);
+  const schemaContent = generateSchemaFile();
   await writeFile(files.schemas.filePath, schemaContent);
 
   // Generate main handler file

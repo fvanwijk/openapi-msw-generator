@@ -85,7 +85,7 @@ describe('string-utils', () => {
       expect(normalizeSchemaName('Api.Posts.Replies.GetById.Response')).toBe(
         'ApiPostsRepliesGetByIdResponse',
       );
-      expect(normalizeSchemaName('user.profile')).toBe('userprofile');
+      expect(normalizeSchemaName('user.profile')).toBe('userProfile');
     });
 
     it('returns unchanged name if no periods', () => {

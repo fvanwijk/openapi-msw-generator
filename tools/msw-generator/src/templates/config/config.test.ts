@@ -54,6 +54,22 @@ export function createPost(): Post {
   });
 
   describe('generateFactory', () => {
+    it('never returns null for a nullable object schema', () => {
+      const schema: SchemaModel = {
+        dependencies: [],
+        name: 'Maybe',
+        nullable: true,
+        properties: { id: { name: 'id', type: 'string' } },
+        tsType: 'Maybe',
+        type: 'object',
+      };
+
+      expect(generateFactory(schema)).toContain('): NonNullable<Maybe> {');
+      expect(
+        generateConfigFile({ fileName: 'maybes.ts', filePath: '', imports: [], schema }),
+      ).toContain('export type MaybeCollectionItem = NonNullable<Maybe>;');
+    });
+
     it('generates factory for simple object type', () => {
       const schema: SchemaModel = {
         dependencies: [],
@@ -234,10 +250,10 @@ export function createPost(): Post {
       const result = generateMapper(schema);
 
       expect(result).toMatchInlineSnapshot(`
-        "export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
+        "export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
           body: TBody,
           _params?: PathParams,
-        ): Post {
+        ): PostCollectionItem {
           return createPost(body);
           // Customize this function to merge path params into the collection item:
           // return createPost({ ...body, id: params?.id });
@@ -262,7 +278,7 @@ export function createPost(): Post {
       const result = generateConverter(schema, [{ name: 'id', type: 'string' }]);
 
       expect(result).toMatchInlineSnapshot(`
-        "export function mapToQueryCondition(params: PathParams): Condition<Post> {
+        "export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
             id: (Array.isArray(params.id) ? params.id[0] : params.id),
           };
@@ -284,7 +300,7 @@ export function createPost(): Post {
       const result = generateConverter(schema, [{ name: 'count', type: 'number' }]);
 
       expect(result).toMatchInlineSnapshot(`
-        "export function mapToQueryCondition(params: PathParams): Condition<Post> {
+        "export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
             count: Number((Array.isArray(params.count) ? params.count[0] : params.count)),
           };
@@ -311,7 +327,7 @@ export function createPost(): Post {
       ]);
 
       expect(result).toMatchInlineSnapshot(`
-        "export function mapToQueryCondition(params: PathParams): Condition<Comment> {
+        "export function mapToQueryCondition(params: PathParams): Condition<CommentCollectionItem> {
           return {
             postId: (Array.isArray(params.postId) ? params.postId[0] : params.postId),
             commentId: Number((Array.isArray(params.commentId) ? params.commentId[0] : params.commentId)),
@@ -403,16 +419,26 @@ export function createPost(): Post {
       expect(result).toMatchInlineSnapshot(`
         "import type { Post } from '../../generated/placeholderApi.ts';
 
-        export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
+        // The type of the items in the collection. Extend it to store private fields:
+        // export type PostCollectionItem = Post & { ownerId: string };
+        export type PostCollectionItem = Post;
+
+        export const postSchema = createSchema<PostCollectionItem>();
+
+        export function seedPost(i: number): PostCollectionItem {
+          return createPost({ id: String(i + 1) }, i);
+        }
+
+        export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
           body: TBody,
           _params?: PathParams,
-        ): Post {
+        ): PostCollectionItem {
           return createPost(body);
           // Customize this function to merge path params into the collection item:
           // return createPost({ ...body, id: params?.id });
         }
 
-        export function mapToQueryCondition(params: PathParams): Condition<Post> {
+        export function mapToQueryCondition(params: PathParams): Condition<PostCollectionItem> {
           return {
             id: (Array.isArray(params.id) ? params.id[0] : params.id),
           };
@@ -441,10 +467,20 @@ export function createPost(): Post {
       expect(result).toMatchInlineSnapshot(`
         "
 
-        export function mapToCollectionItem<TBody extends Partial<Post> = Partial<Post>>(
+        // The type of the items in the collection. Extend it to store private fields:
+        // export type PostCollectionItem = Post & { ownerId: string };
+        export type PostCollectionItem = Post;
+
+        export const postSchema = createSchema<PostCollectionItem>();
+
+        export function seedPost(i: number): PostCollectionItem {
+          return createPost({}, i);
+        }
+
+        export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
           body: TBody,
           _params?: PathParams,
-        ): Post {
+        ): PostCollectionItem {
           return createPost(body);
           // Customize this function to merge path params into the collection item:
           // return createPost({ ...body, id: params?.id });

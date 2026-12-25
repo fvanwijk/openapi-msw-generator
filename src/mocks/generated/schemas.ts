@@ -1,9 +1,7 @@
 /**
- * Generated Standard Schema V1 definitions for @msw/data collections
- * These schemas define the structure and validation of mock data entities
+ * Generated helper to create Standard Schema V1 definitions for @msw/data collections
+ * The schemas themselves are in the editable files in ../config
  */
-
-import type { Attachment, Comment, Post } from '../../generated/placeholderApi.ts';
 
 export function createSchema<T>() {
   return {
@@ -20,7 +18,3 @@ export function createSchema<T>() {
     },
   } as const;
 }
-
-export const attachmentSchema = createSchema<Attachment>();
-export const commentSchema = createSchema<Comment>();
-export const postSchema = createSchema<Post>();

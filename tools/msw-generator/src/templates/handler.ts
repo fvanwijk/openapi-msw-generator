@@ -1,15 +1,9 @@
-import {
-  formatPropertyValue,
-  generateImports,
-  generateTypeParams,
-  indent,
-  joinLines,
-} from './helpers.js';
+import { generateImports, generateTypeParams, indent, joinLines } from './helpers.js';
 import type { HandlerFileModel, HandlerModel } from '../model/types.js';
 import {
   getCollectionName,
-  getFactoryFunctionName,
   getSchemaVariableName,
+  getSeedFunctionName,
   toPascalCase,
 } from '../utils/string-utils.js';
 
@@ -145,41 +139,13 @@ export function generateHandlerFile(file: HandlerFileModel): string {
 
   // Generate collection creation and preseeding
   let collectionCode = '';
-  const schemaModel = file.collectionSchemaModel;
-  if (file.collectionSchema && schemaModel) {
+  if (file.collectionSchema && file.collectionSchemaModel) {
     const schemaName = getSchemaVariableName(file.collectionSchema);
-    const factoryName = getFactoryFunctionName(file.collectionSchema);
+    const seedName = getSeedFunctionName(file.collectionSchema);
 
     // Start with empty line, then collection creation and preseeding as one block
     collectionCode = `\nexport const ${collectionName} = new Collection({ schema: ${schemaName} });`;
-
-    let factoryCall: string;
-
-    if (schemaModel.type === 'object') {
-      // Check if schema has an id property for object types
-      const idProperty = schemaModel.properties?.['id'];
-      factoryCall = `(i) => ${factoryName}({}, i)`;
-
-      if (idProperty) {
-        const idType = idProperty.type;
-        if (idType === 'string') {
-          factoryCall = `(i) => ${factoryName}({ id: String(i + 1) }, i)`;
-        } else if (idType === 'number' || idType === 'integer') {
-          factoryCall = `(i) => ${factoryName}({ id: i + 1 }, i)`;
-        }
-      }
-    } else {
-      factoryCall = `() => ${formatPropertyValue(
-        schemaModel.name,
-        schemaModel.type || 'string',
-        schemaModel.format,
-        {
-          enum: schemaModel.enumValues,
-        },
-      )}`;
-    }
-
-    collectionCode += `\nawait ${collectionName}.createMany(3, ${factoryCall});\n`;
+    collectionCode += `\nawait ${collectionName}.createMany(3, ${seedName});\n`;
   }
 
   const handlers = file.handlers

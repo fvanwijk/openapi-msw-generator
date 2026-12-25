@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import { generateSchemaExport, generateSchemaFile } from './schema';
-import type { SchemaFileModel } from '../model/types.js';
 
 describe('templates/schema', () => {
   describe('generateSchemaExport', () => {
@@ -25,55 +24,8 @@ describe('templates/schema', () => {
   });
 
   describe('generateSchemaFile', () => {
-    it('generates complete schema file with single schema', () => {
-      const file: SchemaFileModel = {
-        fileName: 'schemas.ts',
-        filePath: 'src/mocks/generated/schemas.ts',
-        imports: [
-          {
-            from: '../../generated/placeholderApi.ts',
-            isType: true,
-            named: ['Post'],
-          },
-        ],
-        schemas: ['Post'],
-      };
-
-      const result = generateSchemaFile(file);
-
-      expect(result).toMatchSnapshot();
-    });
-
-    it('generates schema file with multiple schemas', () => {
-      const file: SchemaFileModel = {
-        fileName: 'schemas.ts',
-        filePath: 'src/mocks/generated/schemas.ts',
-        imports: [
-          {
-            from: '../../generated/placeholderApi.ts',
-            isType: true,
-            named: ['Comment', 'Post', 'User'],
-          },
-        ],
-        schemas: ['Post', 'Comment', 'User'],
-      };
-
-      const result = generateSchemaFile(file);
-
-      expect(result).toMatchSnapshot();
-    });
-
-    it('generates schema file with no schemas', () => {
-      const file: SchemaFileModel = {
-        fileName: 'schemas.ts',
-        filePath: 'src/mocks/generated/schemas.ts',
-        imports: [],
-        schemas: [],
-      };
-
-      const result = generateSchemaFile(file);
-
-      expect(result).toMatchSnapshot();
+    it('generates the createSchema helper', () => {
+      expect(generateSchemaFile()).toMatchSnapshot();
     });
   });
 });

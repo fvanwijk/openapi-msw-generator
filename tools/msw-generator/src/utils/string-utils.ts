@@ -63,10 +63,10 @@ export function extractPathParams(path: string): string[] {
  * Removes periods to create a clean PascalCase name.
  * Examples:
  * - "Api.Posts.Replies.GetById.Response" → "ApiPostsRepliesGetByIdResponse"
- * - "user.profile" → "userprofile"
+ * - "user.profile" → "userProfile"
  */
 export function normalizeSchemaName(name: string): string {
-  return name.replace(/\./g, '');
+  return name.replace(/\.+(.)?/g, (_, char) => (char ? char.toUpperCase() : ''));
 }
 
 /**
@@ -119,6 +119,24 @@ export function getCollectionName(schemaName: string): string {
  */
 export function getSchemaVariableName(schemaName: string): string {
   return `${toCamelCase(schemaName)}Schema`;
+}
+
+/**
+ * Generates the name of the type of the items in a collection.
+ * Examples:
+ * - "Post" → "PostCollectionItem"
+ */
+export function getCollectionItemTypeName(schemaName: string): string {
+  return `${toPascalCase(schemaName)}CollectionItem`;
+}
+
+/**
+ * Generates the name of the function that creates a seeded collection item.
+ * Examples:
+ * - "Post" → "seedPost"
+ */
+export function getSeedFunctionName(schemaName: string): string {
+  return `seed${toPascalCase(schemaName)}`;
 }
 
 /**

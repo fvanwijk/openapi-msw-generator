@@ -45,9 +45,12 @@ export function parseOpenAPI(spec: OpenAPISpec): ParseResult {
       for (const param of allParams) {
         if (param.in === 'path') {
           const schema = param.schema as SchemaObject;
+          const type = Array.isArray(schema?.type)
+            ? schema.type.find((t) => t !== 'null')
+            : schema?.type;
           pathParams.push({
             name: param.name,
-            type: schema?.type || 'string',
+            type: type || 'string',
           });
         }
       }

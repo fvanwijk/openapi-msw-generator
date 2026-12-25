@@ -1,12 +1,10 @@
 import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw/http';
 
-import { commentSchema } from './schemas.ts';
-import { createComment } from '../config/factories.ts';
-import { mapToQueryCondition } from '../config/postComments.ts';
+import { commentSchema, mapToQueryCondition, seedComment } from '../config/postComments.ts';
 
 export const commentCollection = new Collection({ schema: commentSchema });
-await commentCollection.createMany(3, (i) => createComment({ id: String(i + 1) }, i));
+await commentCollection.createMany(3, seedComment);
 
 export const deletePostCommentsHandler = http.delete<{ id: string }, never, never>(
   '*/posts/:id/comments',

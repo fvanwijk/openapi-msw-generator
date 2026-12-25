@@ -32,6 +32,21 @@ describe('buildSchemaModels', () => {
     });
   });
 
+  it('treats a nullable object schema as a nullable object', () => {
+    const schemas = new Map<string, ParsedSchema>([
+      ['Pet', { name: 'Pet', schema: { type: ['object', 'null'] } }],
+    ]);
+    const analysis = {
+      dependencies: new Map([['Pet', { dependencies: new Set() }]]),
+      usedSchemas: new Set(['Pet']),
+    } as unknown as SchemaAnalysis;
+
+    expect(buildSchemaModels(schemas, analysis).get('Pet')).toMatchObject({
+      nullable: true,
+      type: 'object',
+    });
+  });
+
   it('should skip unused schemas', () => {
     const schemas = new Map<string, ParsedSchema>([
       ['Pet', { name: 'Pet', schema: { type: 'object' } }],

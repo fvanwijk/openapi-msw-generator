@@ -95,9 +95,30 @@ The generator follows a model-first approach:
 By default, files are written under `src/mocks`. You can override this with `outputPath` in config or `--outputPath` in the CLI.
 
 - `{outputPath}/generated/handlers.ts` - Main handler exports
-- `{outputPath}/generated/schemas.ts` - MSW Data schemas
+- `{outputPath}/generated/schemas.ts` - The `createSchema` helper
 - `{outputPath}/generated/{resource}.ts` - Handler files per resource
-- `{outputPath}/config/{schema}.ts` - Factory functions (editable)
+- `{outputPath}/config/{resource}.ts` - Collection item type, schema, seed data and mappers per resource (editable)
+- `{outputPath}/config/factories.ts` - Factory functions (editable)
+
+Without `force`, your code in `config/` is kept. The generator only adds the declarations and factories that are missing. With `force`, these files are overwritten.
+
+## Private fields
+
+To store fields in a collection that are not part of the API types, extend the item type in `config/{resource}.ts` and fill the fields where TypeScript asks for them:
+
+```typescript
+export type PostCollectionItem = Post & { ownerId: string };
+
+export function seedPost(i: number): PostCollectionItem {
+  return { ...createPost({ id: String(i + 1) }, i), ownerId: 'user-1' };
+}
+```
+
+Do the same in `mapToCollectionItem`. Private fields are also part of the mocked responses.
+
+### Upgrading from 1.0.0
+
+Schemas and seed data moved from `generated/` to `config/`. Regenerating adds them to your existing config files. Before adding private fields, replace the API type in `mapToCollectionItem` and `mapToQueryCondition` with the collection item type.
 
 ## Testing
 

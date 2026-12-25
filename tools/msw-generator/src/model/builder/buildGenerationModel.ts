@@ -22,7 +22,7 @@ export function buildGenerationModel(
   const handlerFiles = buildHandlerFiles(pathGroupModels, schemaModels, config);
   const configFiles = buildConfigFiles(schemaModels, config, pathGroupModels);
   const factoriesFile = buildFactoriesFile(schemaModels, analysis, config);
-  const schemaFile = buildSchemaFile(pathGroupModels, config);
+  const schemaFile = buildSchemaFile(config);
   const mainFile = buildMainFile(handlerFiles, config);
 
   return {

@@ -50,14 +50,18 @@ export const resolveProperty = (
       };
     }
 
-    if (referencedSchema?.type && referencedSchema.type !== 'object') {
+    const referencedType = Array.isArray(referencedSchema?.type)
+      ? referencedSchema.type.find((t) => t !== 'null')
+      : referencedSchema?.type;
+
+    if (referencedType && referencedType !== 'object') {
       return {
         ...defaultPropModel,
-        enum: referencedSchema.enum,
-        format: referencedSchema.format,
+        enum: referencedSchema?.enum,
+        format: referencedSchema?.format,
         isArray,
         ref: refName,
-        type: referencedSchema.type,
+        type: referencedType,
       };
     }
 

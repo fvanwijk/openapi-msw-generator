@@ -59,11 +59,11 @@ Successfully implemented a complete MSW (Mock Service Worker) handler generator 
 src/mocks/
 ├── generated/
 │   ├── handlers.ts              # Main export with optional delay
-│   ├── schemas.ts               # MSW Data collections
+│   ├── schemas.ts               # createSchema helper
 │   ├── {resource}.ts            # Handler files per resource
 │   └── ...
 └── config/
-    ├── {schema}.ts              # Factory functions (editable by users)
+    ├── {resource}.ts            # Item type, schema, seed data and mappers (editable by users)
     ├── factories.ts                # Shared schema factories
     └── ...
 ```

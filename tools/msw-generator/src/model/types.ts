@@ -41,6 +41,7 @@ export interface SchemaModel {
   name: string;
   format?: string;
   type?: string;
+  nullable?: boolean;
   tsType: string;
   properties?: Record<string, PropertyModel>;
   items?: SchemaModel;
@@ -94,8 +95,6 @@ export interface FactoriesFileModel {
 export interface SchemaFileModel {
   fileName: string;
   filePath: string;
-  schemas: string[];
-  imports: Import[];
 }
 
 export interface MainFileModel {

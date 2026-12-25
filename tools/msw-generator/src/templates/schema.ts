@@ -1,17 +1,13 @@
-import { generateImports } from './helpers.js';
-import type { SchemaFileModel } from '../model/types.js';
-import { getSchemaVariableName } from '../utils/string-utils.js';
+import { getCollectionItemTypeName, getSchemaVariableName } from '../utils/string-utils.js';
 
 export function generateSchemaExport(schemaName: string): string {
   const schemaVarName = getSchemaVariableName(schemaName);
-  const typeName = schemaName; // Already PascalCase from builder
+  const typeName = getCollectionItemTypeName(schemaName);
 
   return `export const ${schemaVarName} = createSchema<${typeName}>();`;
 }
 
-export function generateSchemaFile(file: SchemaFileModel): string {
-  const imports = generateImports(file.imports);
-
+export function generateSchemaFile(): string {
   const helperFunction = `export function createSchema<T>() {
   return {
     '~standard': {
@@ -28,13 +24,10 @@ export function generateSchemaFile(file: SchemaFileModel): string {
   } as const;
 }`;
 
-  // Generate schema exports
-  const schemas = file.schemas.map((name) => generateSchemaExport(name)).join('\n');
-
   const header = `/**
- * Generated Standard Schema V1 definitions for @msw/data collections
- * These schemas define the structure and validation of mock data entities
+ * Generated helper to create Standard Schema V1 definitions for @msw/data collections
+ * The schemas themselves are in the editable files in ../config
  */`;
 
-  return [header, imports, helperFunction, schemas].join('\n\n');
+  return [header, helperFunction].join('\n\n');
 }

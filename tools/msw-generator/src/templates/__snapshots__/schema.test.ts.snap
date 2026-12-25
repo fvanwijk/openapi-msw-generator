@@ -1,18 +1,16 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`templates/schema > generateSchemaExport > generates schema export for Comment 1`] = `"export const commentSchema = createSchema<Comment>();"`;
+exports[`templates/schema > generateSchemaExport > generates schema export for Comment 1`] = `"export const commentSchema = createSchema<CommentCollectionItem>();"`;
 
-exports[`templates/schema > generateSchemaExport > generates schema export for PascalCase name 1`] = `"export const postSchema = createSchema<Post>();"`;
+exports[`templates/schema > generateSchemaExport > generates schema export for PascalCase name 1`] = `"export const postSchema = createSchema<PostCollectionItem>();"`;
 
-exports[`templates/schema > generateSchemaExport > generates schema export for multi-word type 1`] = `"export const userProfileSchema = createSchema<UserProfile>();"`;
+exports[`templates/schema > generateSchemaExport > generates schema export for multi-word type 1`] = `"export const userProfileSchema = createSchema<UserProfileCollectionItem>();"`;
 
-exports[`templates/schema > generateSchemaFile > generates complete schema file with single schema 1`] = `
+exports[`templates/schema > generateSchemaFile > generates the createSchema helper 1`] = `
 "/**
- * Generated Standard Schema V1 definitions for @msw/data collections
- * These schemas define the structure and validation of mock data entities
+ * Generated helper to create Standard Schema V1 definitions for @msw/data collections
+ * The schemas themselves are in the editable files in ../config
  */
-
-import type { Post } from '../../generated/placeholderApi.ts';
 
 export function createSchema<T>() {
   return {
@@ -28,63 +26,5 @@ export function createSchema<T>() {
       version: 1,
     },
   } as const;
-}
-
-export const postSchema = createSchema<Post>();"
-`;
-
-exports[`templates/schema > generateSchemaFile > generates schema file with multiple schemas 1`] = `
-"/**
- * Generated Standard Schema V1 definitions for @msw/data collections
- * These schemas define the structure and validation of mock data entities
- */
-
-import type { Comment, Post, User } from '../../generated/placeholderApi.ts';
-
-export function createSchema<T>() {
-  return {
-    '~standard': {
-      types: {} as { input: T; output: T },
-      validate: (value: unknown) => {
-        if (typeof value !== 'object' || value === null) {
-          return { issues: [{ message: 'Expected an object' }] };
-        }
-        return { value: value as T };
-      },
-      vendor: 'msw-generator',
-      version: 1,
-    },
-  } as const;
-}
-
-export const postSchema = createSchema<Post>();
-export const commentSchema = createSchema<Comment>();
-export const userSchema = createSchema<User>();"
-`;
-
-exports[`templates/schema > generateSchemaFile > generates schema file with no schemas 1`] = `
-"/**
- * Generated Standard Schema V1 definitions for @msw/data collections
- * These schemas define the structure and validation of mock data entities
- */
-
-
-
-export function createSchema<T>() {
-  return {
-    '~standard': {
-      types: {} as { input: T; output: T },
-      validate: (value: unknown) => {
-        if (typeof value !== 'object' || value === null) {
-          return { issues: [{ message: 'Expected an object' }] };
-        }
-        return { value: value as T };
-      },
-      vendor: 'msw-generator',
-      version: 1,
-    },
-  } as const;
-}
-
-"
+}"
 `;

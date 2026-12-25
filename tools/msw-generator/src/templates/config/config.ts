@@ -2,9 +2,23 @@ import fs from 'node:fs';
 
 import * as ts from 'typescript';
 
-import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../../model/types.js';
-import { getFactoryFunctionName, toPascalCase } from '../../utils/string-utils.js';
+import type {
+  ConfigFileModel,
+  FactoriesFileModel,
+  Import,
+  SchemaModel,
+} from '../../model/types.js';
+import {
+  getCollectionItemTypeName,
+  getFactoryFunctionName,
+  getSeedFunctionName,
+} from '../../utils/string-utils.js';
 import { formatPropertyValue, generateImports } from '../helpers.js';
+import { generateSchemaExport } from '../schema.js';
+
+function getEntityType(schema: SchemaModel): string {
+  return schema.nullable ? `NonNullable<${schema.tsType}>` : schema.tsType;
+}
 
 export function generateFactory(schema: SchemaModel): string {
   // Only generate factories for object and array types
@@ -15,6 +29,7 @@ export function generateFactory(schema: SchemaModel): string {
 
   const functionName = getFactoryFunctionName(schema.name);
   const typeName = schema.tsType;
+  const returnType = getEntityType(schema);
   const exportKeyword = 'export ';
 
   if (schema.type === 'array') {
@@ -25,8 +40,8 @@ export function generateFactory(schema: SchemaModel): string {
 
   // Should not happen in practice
   if (!schema.properties) {
-    return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, _i?: number): ${typeName} {
-  return overrides as ${typeName} ?? {};
+    return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, _i?: number): ${returnType} {
+  return overrides as ${returnType} ?? {};
 }`;
   }
 
@@ -49,7 +64,7 @@ export function generateFactory(schema: SchemaModel): string {
     return `    ${prop.name}: ${prop.isArray ? `[${value}]` : value},`;
   });
 
-  return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, ${indexParam}?: number): ${typeName} {
+  return `${exportKeyword}function ${functionName}(overrides?: Partial<${typeName}>, ${indexParam}?: number): ${returnType} {
   return {
 ${propertyLines.join('\n')}
     ...overrides,
@@ -62,14 +77,16 @@ export function generateMapper(
   requestSchemas?: SchemaModel[],
 ): string {
   const functionName = getFactoryFunctionName(responseSchema.name);
+  const itemType = getCollectionItemTypeName(responseSchema.name);
   const typeNames =
     requestSchemas?.map((schema) => schema.tsType).join(' | ') || responseSchema.tsType;
   const isObject = responseSchema.type === 'object';
   if (isObject) {
-    return `export function mapToCollectionItem<TBody extends Partial<${responseSchema.tsType}> = Partial<${responseSchema.tsType}>>(
+    const bodyType = `Partial<${itemType}>${responseSchema.nullable ? ' | null' : ''}`;
+    return `export function mapToCollectionItem<TBody extends ${bodyType} = Partial<${itemType}>>(
   body: TBody,
   _params?: PathParams,
-): ${responseSchema.tsType} {
+): ${itemType} {
   return ${functionName}(body);
   // Customize this function to merge path params into the collection item:
   // return ${functionName}({ ...body, id: params?.id });
@@ -79,8 +96,34 @@ export function generateMapper(
   return `export function mapToCollectionItem(
   body: ${typeNames},
   _params?: PathParams,
-): ${responseSchema.tsType} {
+): ${itemType} {
   return body;
+}`;
+}
+
+export function generateSeed(schema: SchemaModel): string {
+  const signature = (param: string) =>
+    `export function ${getSeedFunctionName(schema.name)}(${param}: number): ${getCollectionItemTypeName(schema.name)}`;
+
+  if (schema.type !== 'object') {
+    const value = formatPropertyValue(schema.name, schema.type || 'string', schema.format, {
+      enum: schema.enumValues,
+    });
+    return `${signature('_i')} {
+  return ${value};
+}`;
+  }
+
+  const idType = schema.properties?.['id']?.type;
+  let overrides = '{}';
+  if (idType === 'string') {
+    overrides = '{ id: String(i + 1) }';
+  } else if (idType === 'number' || idType === 'integer') {
+    overrides = '{ id: i + 1 }';
+  }
+
+  return `${signature('i')} {
+  return ${getFactoryFunctionName(schema.name)}(${overrides}, i);
 }`;
 }
 
@@ -90,13 +133,15 @@ export function generateConverter(
 ): string {
   if (pathParams.length === 0) return '';
 
+  const itemType = getCollectionItemTypeName(schema.name);
+
   // Filter params that exist as properties in the schema
   const schemaProperties = schema.properties ? Object.keys(schema.properties) : [];
   const matchingParams = pathParams.filter((param) => schemaProperties.includes(param.name));
 
   // If no params match, return an empty object
   if (matchingParams.length === 0) {
-    return `export function mapToQueryCondition(_params: PathParams): Condition<${schema.tsType}> {
+    return `export function mapToQueryCondition(_params: PathParams): Condition<${itemType}> {
   return {};
 }`;
   }
@@ -110,7 +155,7 @@ export function generateConverter(
     return `    ${param.name}: ${converter},`;
   });
 
-  return `export function mapToQueryCondition(params: PathParams): Condition<${schema.tsType}> {
+  return `export function mapToQueryCondition(params: PathParams): Condition<${itemType}> {
   return {
 ${conversions.join('\n')}
   };
@@ -123,21 +168,106 @@ export function generateConfigFile(
 ): string {
   const imports = generateImports(file.imports);
 
+  const itemType = `// The type of the items in the collection. Extend it to store private fields:
+// export type ${getCollectionItemTypeName(file.schema.name)} = ${getEntityType(file.schema)} & { ownerId: string };
+export type ${getCollectionItemTypeName(file.schema.name)} = ${getEntityType(file.schema)};`;
+
   // Generate mapper
   const mapper = generateMapper(file.schema, file.requestSchemas);
 
   // Generate converter if needed
   const converter = pathParams.length > 0 ? generateConverter(file.schema, pathParams) : '';
 
-  const parts = [imports];
-
-  parts.push(mapper);
+  const parts = [
+    imports,
+    itemType,
+    generateSchemaExport(file.schema.name),
+    generateSeed(file.schema),
+    mapper,
+  ];
 
   if (converter) {
     parts.push(converter);
   }
 
   return parts.join('\n\n');
+}
+
+function parseSource(content: string): ts.SourceFile {
+  return ts.createSourceFile('source.ts', content, ts.ScriptTarget.Latest, true);
+}
+
+function getStatementNames(node: ts.Node): string[] {
+  if (ts.isImportDeclaration(node)) {
+    const { name, namedBindings } = node.importClause ?? {};
+    const bindings = !namedBindings
+      ? []
+      : ts.isNamedImports(namedBindings)
+        ? namedBindings.elements.map((element) => element.name.text)
+        : [namedBindings.name.text];
+    return name ? [name.text, ...bindings] : bindings;
+  }
+  if (ts.isVariableStatement(node)) {
+    return node.declarationList.declarations.flatMap((declaration) =>
+      ts.isIdentifier(declaration.name) ? [declaration.name.text] : [],
+    );
+  }
+  if (ts.isExportDeclaration(node) && node.exportClause && ts.isNamedExports(node.exportClause)) {
+    return node.exportClause.elements.map((element) => element.name.text);
+  }
+  if (
+    ts.isFunctionDeclaration(node) ||
+    ts.isClassDeclaration(node) ||
+    ts.isInterfaceDeclaration(node) ||
+    ts.isTypeAliasDeclaration(node) ||
+    ts.isEnumDeclaration(node)
+  ) {
+    return node.name ? [node.name.text] : [];
+  }
+  return [];
+}
+
+function generateMissingImports(
+  imports: Import[],
+  declaredNames: Set<string>,
+  isNeeded: (name: string) => boolean = () => true,
+): string {
+  return generateImports(
+    imports
+      .map((imp) => ({
+        ...imp,
+        named: imp.named?.filter((name) => !declaredNames.has(name) && isNeeded(name)),
+      }))
+      .filter((imp) => imp.named?.length),
+  );
+}
+
+/**
+ * Appends the declarations of the generated content that the existing content does not have yet.
+ * Returns undefined when nothing is missing.
+ */
+export function addMissingDeclarations(
+  existing: string,
+  generated: string,
+  imports: Import[],
+): string | undefined {
+  const declaredNames = new Set(parseSource(existing).statements.flatMap(getStatementNames));
+  const additions = parseSource(generated)
+    .statements.filter(
+      (node) =>
+        !ts.isImportDeclaration(node) &&
+        getStatementNames(node).some((name) => !declaredNames.has(name)),
+    )
+    .map((node) => generated.slice(node.getFullStart(), node.getEnd()).trim())
+    .join('\n\n');
+
+  if (!additions) return undefined;
+
+  const missingImports = generateMissingImports(imports, declaredNames, (name) =>
+    new RegExp(`\\b${name}\\b`).test(additions),
+  );
+
+  return `${[missingImports, existing.trim(), additions].filter(Boolean).join('\n\n')}\n`;
 }
 
 export function generateFactoriesFile(file: FactoriesFileModel, force: boolean): string {
@@ -154,7 +284,7 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
     return '';
   }
 
-  // Not force: use TypeScript AST to remove all exported factories and collect them
+  // Not force: use TypeScript AST to remove the factories of the schemas and collect them
   let factoriesContent = '';
   try {
     factoriesContent = fs.readFileSync(file.filePath, 'utf-8');
@@ -162,39 +292,27 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
     factoriesContent = '';
   }
 
-  const tsSource = ts.createSourceFile(
-    file.filePath,
-    factoriesContent,
-    ts.ScriptTarget.Latest,
-    true,
-  );
+  const tsSource = parseSource(factoriesContent);
 
-  // Collect all exported factory function nodes and their code
+  // Collect the existing factory function nodes and their code. Other code stays where it is.
+  const factoryNames = new Set(file.schemas.map((s) => getFactoryFunctionName(s.name)));
   const existingFactoriesMap = new Map<string, string>();
   const removalSpans: Array<{ start: number; end: number }> = [];
-  const declaredTypes = new Set<string>();
   tsSource.forEachChild((node: ts.Node) => {
-    if (ts.isImportDeclaration(node)) {
-      const bindings = node.importClause?.namedBindings;
-      if (bindings && ts.isNamedImports(bindings)) {
-        bindings.elements.forEach((element) => declaredTypes.add(element.name.text));
-      }
-    } else if (ts.isInterfaceDeclaration(node) || ts.isTypeAliasDeclaration(node)) {
-      declaredTypes.add(node.name.text);
-    } else if (
+    if (
       ts.isFunctionDeclaration(node) &&
       node.modifiers?.some((m) => ts.isModifier(m) && m.kind === ts.SyntaxKind.ExportKeyword) &&
-      node.name?.text.startsWith('create')
+      node.name &&
+      factoryNames.has(node.name.text)
     ) {
-      const schemaName = node.name.text.replace(/^create/, '');
       const start = node.getFullStart();
       const end = node.getEnd();
-      existingFactoriesMap.set(schemaName, factoriesContent.slice(start, end).trimEnd());
+      existingFactoriesMap.set(node.name.text, factoriesContent.slice(start, end).trimEnd());
       removalSpans.push({ end, start });
     }
   });
 
-  // Remove all factory function code from the file content
+  // Remove the collected factory function code from the file content
   let cleanedContent = factoriesContent;
   // Remove from end to start to avoid messing up indices
   removalSpans
@@ -205,17 +323,16 @@ export function generateFactoriesFile(file: FactoriesFileModel, force: boolean):
 
   // For each schema, use existing factory if present, else generate
   const factories = file.schemas
-    .map((schema) => {
-      const schemaPascal = toPascalCase(schema.name);
-      return existingFactoriesMap.get(schemaPascal) || generateFactory(schema);
-    })
+    .map(
+      (schema) =>
+        existingFactoriesMap.get(getFactoryFunctionName(schema.name)) || generateFactory(schema),
+    )
     .toSorted()
     .join('\n\n');
 
-  const missingImports = generateImports(
-    file.imports
-      .map((imp) => ({ ...imp, named: imp.named?.filter((name) => !declaredTypes.has(name)) }))
-      .filter((imp) => imp.named?.length),
+  const missingImports = generateMissingImports(
+    file.imports,
+    new Set(tsSource.statements.flatMap(getStatementNames)),
   );
 
   return [missingImports, cleanedContent.trim(), factories].filter(Boolean).join('\n\n').trim();

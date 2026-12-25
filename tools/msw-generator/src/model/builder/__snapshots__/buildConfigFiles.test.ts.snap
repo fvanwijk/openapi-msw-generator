@@ -26,6 +26,12 @@ exports[`buildConfigFiles > should build config files for path groups with prima
           "createPet",
         ],
       },
+      {
+        "from": "../generated/schemas.ts",
+        "named": [
+          "createSchema",
+        ],
+      },
     ],
     "requestSchemas": [
       {

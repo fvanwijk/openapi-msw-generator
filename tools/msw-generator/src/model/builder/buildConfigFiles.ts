@@ -15,8 +15,7 @@ export function buildConfigFiles(
     if (!pathGroup.primarySchema) continue;
 
     const schema = schemas.get(pathGroup.primarySchema);
-    if (!schema || (!pathGroup.needsMapToCollectionItem && !pathGroup.needsMapToQueryCondition))
-      continue;
+    if (!schema) continue;
 
     const fileName = getConfigFileName(pathGroup.identifier);
     const filePath = path.posix.join(outputPath, 'config', fileName);
@@ -65,6 +64,8 @@ export function buildConfigFiles(
         named: [getFactoryFunctionName(schema.name)],
       });
     }
+
+    imports.push({ from: '../generated/schemas.ts', named: ['createSchema'] });
 
     files.push({
       fileName,

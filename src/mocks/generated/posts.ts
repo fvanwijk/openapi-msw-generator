@@ -1,18 +1,16 @@
 import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw/http';
 
-import { postSchema } from './schemas.ts';
 import type {
   Post,
   PostPatchRequest,
   PostPostRequest,
   PostPutRequest,
 } from '../../generated/placeholderApi.ts';
-import { createPost } from '../config/factories.ts';
-import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
+import { mapToCollectionItem, mapToQueryCondition, postSchema, seedPost } from '../config/posts.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
-await postCollection.createMany(3, (i) => createPost({ id: String(i + 1) }, i));
+await postCollection.createMany(3, seedPost);
 
 export const getPostsHandler = http.get<never, never, Post[]>('*/posts', async () => {
   const items = postCollection.findMany((q) => q.where({}));

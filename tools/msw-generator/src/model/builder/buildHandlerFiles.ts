@@ -2,8 +2,8 @@ import path from 'node:path';
 
 import type { ResolvedConfig } from '../../config/types.js';
 import {
-  getFactoryFunctionName,
   getSchemaVariableName,
+  getSeedFunctionName,
   toPascalCase,
 } from '../../utils/string-utils.js';
 import type { HandlerFileModel, Import, PathGroupModel, SchemaModel } from '../types.js';
@@ -38,32 +38,21 @@ export function buildHandlerFiles(
 
     if (group.primarySchema) {
       imports.push({ from: '@msw/data', named: ['Collection'] });
-      imports.push({
-        from: './schemas.ts',
-        named: [getSchemaVariableName(group.primarySchema)],
-      });
 
-      const configImports = [];
+      const configImports = [
+        getSchemaVariableName(group.primarySchema),
+        getSeedFunctionName(group.primarySchema),
+      ];
       if (group.needsMapToCollectionItem) {
         configImports.push('mapToCollectionItem');
       }
       if (group.needsMapToQueryCondition) {
         configImports.push('mapToQueryCondition');
       }
-      if (configImports.length) {
-        imports.push({
-          from: `../config/${group.identifier}.ts`,
-          named: configImports,
-        });
-      }
-
-      const schema = schemas.get(group.primarySchema);
-      if (schema?.type === 'object') {
-        imports.push({
-          from: '../config/factories.ts',
-          named: [getFactoryFunctionName(group.primarySchema)],
-        });
-      }
+      imports.push({
+        from: `../config/${group.identifier}.ts`,
+        named: configImports.sort(),
+      });
     }
 
     return {

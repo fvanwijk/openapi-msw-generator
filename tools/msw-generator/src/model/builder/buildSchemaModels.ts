@@ -15,7 +15,8 @@ export function buildSchemaModels(
 
     const dep = analysis.dependencies.get(name)!;
     const schema = parsed.schema;
-
+    const isTypeArray = Array.isArray(schema.type);
+    const type = Array.isArray(schema.type) ? schema.type.find((t) => t !== 'null') : schema.type;
     const properties: Record<string, PropertyModel> = {};
     if (schema.properties) {
       for (const [propName, propSchema] of Object.entries(schema.properties)) {
@@ -28,9 +29,10 @@ export function buildSchemaModels(
       enumValues: schema.enum,
       format: schema.format,
       name,
+      nullable: isTypeArray ? schema.type?.includes('null') : schema.nullable,
       properties: Object.keys(properties).length > 0 ? properties : undefined,
       tsType: toPascalCase(name),
-      type: schema.type,
+      type,
     });
   }
 
