@@ -12,6 +12,9 @@ dist
 dist-ssr
 *.local
 
+# Specs of real projects, for local testing only. openapi.json is the public example.
+openapi.*.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
