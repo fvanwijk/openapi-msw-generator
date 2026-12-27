@@ -94,6 +94,13 @@ export function getConfigFileName(pathGroupIdentifier: string): string {
 }
 
 /**
+ * The seed file next to a config file, e.g. "posts.ts" → "posts.seed.ts"
+ */
+export function getSeedFileName(configFileName: string): string {
+  return configFileName.replace(/\.ts$/, '.seed.ts');
+}
+
+/**
  * Generates a factory function name from a schema name.
  * Examples:
  * - "Post" → "createPost"

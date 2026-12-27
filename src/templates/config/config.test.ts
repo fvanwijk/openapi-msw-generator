@@ -10,6 +10,7 @@ import {
   generateFactoriesFile,
   generateFactory,
   generateMapper,
+  generateSeedFile,
 } from './config';
 import type { ConfigFileModel, FactoriesFileModel, SchemaModel } from '../../model/types.js';
 
@@ -66,7 +67,7 @@ export function createPost(): Post {
 
       expect(generateFactory(schema)).toContain('): NonNullable<Maybe> {');
       expect(
-        generateConfigFile({ fileName: 'maybes.ts', filePath: '', imports: [], schema }),
+        generateSeedFile({ fileName: 'maybes.ts', filePath: '', imports: [], schema }),
       ).toContain('export type MaybeCollectionItem = NonNullable<Maybe>;');
     });
 
@@ -414,9 +415,7 @@ export function createPost(): Post {
       };
 
       const pathParams = [{ name: 'id', type: 'string' }];
-      const result = generateConfigFile(file, pathParams);
-
-      expect(result).toMatchInlineSnapshot(`
+      expect(generateSeedFile(file, pathParams)).toMatchInlineSnapshot(`
         "import type { Post } from '../../generated/placeholderApi.ts';
 
         // The type of the items in the collection. Extend it to store private fields:
@@ -427,7 +426,12 @@ export function createPost(): Post {
 
         export function seedPost(i: number): PostCollectionItem {
           return createPost({ id: String(i + 1) }, i);
-        }
+        }"
+      `);
+      const result = generateConfigFile(file, pathParams);
+
+      expect(result).toMatchInlineSnapshot(`
+        "import type { PostCollectionItem } from './post.seed.ts';
 
         export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
           body: TBody,
@@ -465,17 +469,7 @@ export function createPost(): Post {
       const result = generateConfigFile(file, []);
 
       expect(result).toMatchInlineSnapshot(`
-        "
-
-        // The type of the items in the collection. Extend it to store private fields:
-        // export type PostCollectionItem = Post & { ownerId: string };
-        export type PostCollectionItem = Post;
-
-        export const postSchema = createSchema<PostCollectionItem>();
-
-        export function seedPost(i: number): PostCollectionItem {
-          return createPost({}, i);
-        }
+        "import type { PostCollectionItem } from './post.seed.ts';
 
         export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
           body: TBody,

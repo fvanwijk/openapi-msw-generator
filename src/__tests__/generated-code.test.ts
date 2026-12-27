@@ -1,14 +1,15 @@
 import { execFileSync } from 'child_process';
-import { mkdirSync, rmSync, writeFileSync } from 'fs';
+import { appendFileSync, mkdirSync, rmSync, writeFileSync } from 'fs';
 import { createRequire } from 'module';
 import { join, resolve } from 'path';
 
 import { setupServer } from 'msw/node';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const TEST_DIR = resolve(__dirname, '../../test-output-behaviour');
 const FIXTURES_DIR = resolve(__dirname, './fixtures');
 const HANDLERS = join(TEST_DIR, 'src/mocks/generated/handlers.ts');
+const CONFIG = join(TEST_DIR, 'src/mocks/config/posts.ts');
 
 const server = setupServer();
 
@@ -36,6 +37,14 @@ describe('generated code', () => {
     execFileSync('node', [resolve(__dirname, '../../dist/index.js'), '--config', 'config.mjs'], {
       cwd: TEST_DIR,
     });
+    // Custom code in a config file can use the collection, which must not cause an import cycle
+    appendFileSync(
+      CONFIG,
+      `
+import { postCollection } from '../generated/posts.ts';
+export const countPosts = () => postCollection.count();
+`,
+    );
 
     const { handlers } = await import(HANDLERS);
     server.use(...handlers);
@@ -93,5 +102,11 @@ describe('generated code', () => {
   it('does not let a path param catch a static path', async () => {
     expect((await send('GET', '/posts/special')).status).toBe(200);
     expect((await send('GET', '/posts/unknown')).status).toBe(404);
+  });
+
+  it('can load a config that imports its collection before the handlers', async () => {
+    vi.resetModules();
+
+    expect((await import(CONFIG)).countPosts()).toBe(3);
   });
 });

@@ -542,7 +542,10 @@ describe('Integration Tests', () => {
 
       expect(handlerContent).toContain("import { Collection } from '@msw/data';");
       expect(handlerContent).toContain(
-        "import { commentSchema, mapToQueryCondition, seedComment } from '../config/postComments.ts';",
+        "import { mapToQueryCondition } from '../config/postComments.ts';",
+      );
+      expect(handlerContent).toContain(
+        "import { commentSchema, seedComment } from '../config/postComments.seed.ts';",
       );
       expect(handlerContent).toContain(
         'await commentCollection.deleteMany((q) => q.where(mapToQueryCondition(params)));',
@@ -586,17 +589,89 @@ describe('Integration Tests', () => {
 
       generate();
       const posts = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
+      const seed = readFileSync(join(configDir, 'posts.seed.ts'), 'utf-8');
 
       expect(posts).toContain("return 'custom';");
       expect(posts.match(/function mapToCollectionItem/g)).toHaveLength(1);
-      expect(posts).toContain("import { createSchema } from '../generated/schemas.ts';");
-      expect(posts).toContain('export const postSchema = createSchema<PostCollectionItem>();');
-      expect(posts).toContain('export function seedPost(i: number): PostCollectionItem');
+      expect(seed).toContain("import { createSchema } from '../generated/schemas.ts';");
+      expect(seed).toContain('export const postSchema = createSchema<PostCollectionItem>();');
+      expect(seed).toContain('export function seedPost(i: number): PostCollectionItem');
       expect(readFileSync(join(configDir, 'factories.ts'), 'utf-8')).toContain('createMyHelper');
 
       generate();
 
       expect(readFileSync(join(configDir, 'posts.ts'), 'utf-8')).toBe(posts);
+      expect(readFileSync(join(configDir, 'posts.seed.ts'), 'utf-8')).toBe(seed);
+    });
+
+    it('moves the seed declarations of an older config file to the seed file', () => {
+      const configDir = join(TEST_DIR, 'src/mocks/config');
+      mkdirSync(configDir, { recursive: true });
+      writeFileSync(
+        join(configDir, 'posts.ts'),
+        `import { createSchema } from '../generated/schemas.ts';
+import { Status, type Post } from '../api.ts';
+import { createPost } from './factories.ts';
+
+export function mapToCollectionItem(body: Post): PostCollectionItem {
+  return createPost(body);
+}
+
+export const countSeeds = () => [seedPost(0)].length;
+
+// Only the seed function uses this
+const owners = ['me'];
+
+// Private fields
+export type PostCollectionItem = Post & { ownerId: string };
+
+export const postSchema = createSchema<PostCollectionItem>();
+
+export function seedPost(i: number): PostCollectionItem {
+  return { ...createPost({ status: Status.Draft }, i), ownerId: owners[0] };
+}
+`,
+      );
+      const configPath = join(TEST_DIR, 'test.config.ts');
+      writeFileSync(
+        configPath,
+        `export default {
+  openApiPath: '${join(FIXTURES_DIR, 'complete-crud-openapi.json')}',
+  tsTypesPath: '${join(FIXTURES_DIR, 'complete-crud-types.ts')}',
+};`,
+      );
+
+      execSync(`node ${join(__dirname, '../../dist/index.js')} --config ${configPath}`, {
+        cwd: TEST_DIR,
+        stdio: 'pipe',
+      });
+
+      expect(readFileSync(join(configDir, 'posts.seed.ts'), 'utf-8')).toBe(
+        `import { createSchema } from '../generated/schemas.ts';
+import { Status, type Post } from '../api.ts';
+import { createPost } from './factories.ts';
+
+// Only the seed function uses this
+const owners = ['me'];
+
+// Private fields
+export type PostCollectionItem = Post & { ownerId: string };
+
+export const postSchema = createSchema<PostCollectionItem>();
+
+export function seedPost(i: number): PostCollectionItem {
+  return { ...createPost({ status: Status.Draft }, i), ownerId: owners[0] };
+}
+`,
+      );
+      const posts = readFileSync(join(configDir, 'posts.ts'), 'utf-8');
+      expect(posts).toContain(
+        "import { type PostCollectionItem, seedPost } from './posts.seed.ts';",
+      );
+      expect(posts).toContain("import type { Post } from '../api.ts';");
+      expect(posts).toContain("import { createPost } from './factories.ts';");
+      expect(posts).not.toContain('createSchema');
+      expect(posts).not.toContain('function seedPost');
     });
   });
 

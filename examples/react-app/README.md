@@ -27,7 +27,8 @@ The generator uses the types that orval creates.
 
 ## What was edited by hand
 
-- [config/posts.ts](src/mocks/config/posts.ts): readable seed data, a private `isLocked` field, and a mapper that embeds the author. The other files in `config/` are still as scaffolded.
+- [config/posts.seed.ts](src/mocks/config/posts.seed.ts): readable seed data and a private `isLocked` field.
+- [config/posts.ts](src/mocks/config/posts.ts): a mapper that embeds the author. The files of the other resources in `config/` are still as scaffolded.
 - [handlers/bulkPosts.ts](src/mocks/handlers/bulkPosts.ts): `POST /posts/bulk`, which is in `ignoreEndpoints`.
 - [handlers/lockedPosts.ts](src/mocks/handlers/lockedPosts.ts): returns 403 when a locked post is changed or deleted, and leaves everything else to the generated handlers. Try it on the post "House rules".
 

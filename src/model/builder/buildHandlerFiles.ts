@@ -2,8 +2,10 @@ import path from 'node:path';
 
 import type { ResolvedConfig } from '../../config/types.js';
 import {
+  getConfigFileName,
   getImportPath,
   getSchemaVariableName,
+  getSeedFileName,
   getSeedFunctionName,
   toPascalCase,
 } from '../../utils/string-utils.js';
@@ -40,20 +42,28 @@ export function buildHandlerFiles(
     if (group.primarySchema) {
       imports.push({ from: '@msw/data', named: ['Collection'] });
 
-      const configImports = [
-        getSchemaVariableName(group.primarySchema),
-        getSeedFunctionName(group.primarySchema),
-      ];
+      // The seed file must not import the collection, the config file may do so
+      imports.push({
+        from: `../config/${getSeedFileName(getConfigFileName(group.identifier))}`,
+        named: [
+          getSchemaVariableName(group.primarySchema),
+          getSeedFunctionName(group.primarySchema),
+        ].sort(),
+      });
+
+      const configImports = [];
       if (group.needsMapToCollectionItem) {
         configImports.push('mapToCollectionItem');
       }
       if (group.needsMapToQueryCondition) {
         configImports.push('mapToQueryCondition');
       }
-      imports.push({
-        from: `../config/${group.identifier}.ts`,
-        named: configImports.sort(),
-      });
+      if (configImports.length > 0) {
+        imports.push({
+          from: `../config/${getConfigFileName(group.identifier)}`,
+          named: configImports.sort(),
+        });
+      }
     }
 
     return {

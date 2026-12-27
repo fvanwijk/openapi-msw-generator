@@ -7,7 +7,8 @@ import type {
   PostPostRequest,
   PostPutRequest,
 } from '../../generated/placeholderApi.ts';
-import { mapToCollectionItem, mapToQueryCondition, postSchema, seedPost } from '../config/posts.ts';
+import { postSchema, seedPost } from '../config/posts.seed.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, seedPost);

@@ -107,10 +107,15 @@ By default, files are written under `src/mocks`. You can override this with `out
 - `{outputPath}/generated/handlers.ts` - Main handler exports
 - `{outputPath}/generated/schemas.ts` - The `createSchema` helper
 - `{outputPath}/generated/{resource}.ts` - Handler files per resource
-- `{outputPath}/config/{resource}.ts` - Collection item type, schema, seed data and mappers per resource (editable)
+- `{outputPath}/config/{resource}.seed.ts` - Collection item type, schema and seed data per resource (editable)
+- `{outputPath}/config/{resource}.ts` - Mappers per resource, and your own code for it (editable)
 - `{outputPath}/config/factories.ts` - Factory functions (editable)
 
 Without `force`, your code in `config/` is kept. The generator only adds the declarations and factories that are missing. With `force`, these files are overwritten.
+
+A config file can use its collection, a seed file must not: the collection is created from it, so that would be an import cycle.
+
+Older versions declared the item type, schema and seed function in `config/{resource}.ts`. The next run moves them to `{resource}.seed.ts`, with the helpers only they use. When a seed function calls something that stays in the config file, such as a mapper, the generator warns you: that config file must then not import its collection.
 
 ## Behaviour of the mocks
 
@@ -124,7 +129,7 @@ Existing config files are not changed. To get the parent keys in them, edit thos
 
 ## Private fields
 
-To store fields in a collection that are not part of the API types, extend the item type in `config/{resource}.ts` and fill the fields where TypeScript asks for them:
+To store fields in a collection that are not part of the API types, extend the item type in `config/{resource}.seed.ts` and fill the fields where TypeScript asks for them:
 
 ```typescript
 export type PostCollectionItem = Post & { ownerId: string };

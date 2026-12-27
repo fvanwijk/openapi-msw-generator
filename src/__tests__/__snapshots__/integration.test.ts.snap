@@ -1,21 +1,10 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
 exports[`Integration Tests > Complete CRUD Operations > generates complete handler file with all HTTP verbs > complete-crud-config 1`] = `
-"import type { Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
-import type { PathParams } from 'msw';
+"import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 import { createPost } from './factories.ts';
-import { createSchema } from '../generated/schemas.ts';
-
-// The type of the items in the collection. Extend it to store private fields:
-// export type PostCollectionItem = Post & { ownerId: string };
-export type PostCollectionItem = Post;
-
-export const postSchema = createSchema<PostCollectionItem>();
-
-export function seedPost(i: number): PostCollectionItem {
-  return createPost({ id: String(i + 1) }, i);
-}
+import type { PostCollectionItem } from './posts.seed.ts';
 
 export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
   body: TBody,
@@ -37,7 +26,8 @@ exports[`Integration Tests > Complete CRUD Operations > generates complete handl
 "import type { Post } from '../../../../src/__tests__/fixtures/complete-crud-types.ts';
 import { HttpResponse, http } from 'msw/http';
 import { Collection } from '@msw/data';
-import { mapToCollectionItem, mapToQueryCondition, postSchema, seedPost } from '../config/posts.ts';
+import { postSchema, seedPost } from '../config/posts.seed.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/posts.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, seedPost);
@@ -152,21 +142,10 @@ export function createSchema<T>() {
 `;
 
 exports[`Integration Tests > Nested Resources > generates handlers for nested resource paths > nested-resources-config 1`] = `
-"import type { Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
-import type { PathParams } from 'msw';
+"import type { PathParams } from 'msw';
 import type { Condition } from '@msw/data';
 import { createPost } from './factories.ts';
-import { createSchema } from '../generated/schemas.ts';
-
-// The type of the items in the collection. Extend it to store private fields:
-// export type PostCollectionItem = Post & { ownerId: string };
-export type PostCollectionItem = Post;
-
-export const postSchema = createSchema<PostCollectionItem>();
-
-export function seedPost(i: number): PostCollectionItem {
-  return createPost({ id: String(i + 1), userId: 1 }, i);
-}
+import type { PostCollectionItem } from './userPosts.seed.ts';
 
 export function mapToCollectionItem<TBody extends Partial<PostCollectionItem> = Partial<PostCollectionItem>>(
   body: TBody,
@@ -190,7 +169,8 @@ exports[`Integration Tests > Nested Resources > generates handlers for nested re
 "import type { Post } from '../../../../src/__tests__/fixtures/nested-resources-types.ts';
 import { HttpResponse, http } from 'msw/http';
 import { Collection } from '@msw/data';
-import { mapToCollectionItem, mapToQueryCondition, postSchema, seedPost } from '../config/userPosts.ts';
+import { postSchema, seedPost } from '../config/userPosts.seed.ts';
+import { mapToCollectionItem, mapToQueryCondition } from '../config/userPosts.ts';
 
 export const postCollection = new Collection({ schema: postSchema });
 await postCollection.createMany(3, seedPost);
@@ -274,20 +254,9 @@ export function createSchema<T>() {
 `;
 
 exports[`Integration Tests > POST-only Endpoints > generates handler for POST endpoint with no response schema > post-only-config 1`] = `
-"import type { NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
-import type { PathParams } from 'msw';
+"import type { PathParams } from 'msw';
 import { createNotificationRequest } from './factories.ts';
-import { createSchema } from '../generated/schemas.ts';
-
-// The type of the items in the collection. Extend it to store private fields:
-// export type NotificationRequestCollectionItem = NotificationRequest & { ownerId: string };
-export type NotificationRequestCollectionItem = NotificationRequest;
-
-export const notificationRequestSchema = createSchema<NotificationRequestCollectionItem>();
-
-export function seedNotificationRequest(i: number): NotificationRequestCollectionItem {
-  return createNotificationRequest({}, i);
-}
+import type { NotificationRequestCollectionItem } from './notifications.seed.ts';
 
 export function mapToCollectionItem<TBody extends Partial<NotificationRequestCollectionItem> = Partial<NotificationRequestCollectionItem>>(
   body: TBody,
@@ -303,7 +272,8 @@ exports[`Integration Tests > POST-only Endpoints > generates handler for POST en
 "import type { NotificationRequest } from '../../../../src/__tests__/fixtures/post-only-types.ts';
 import { HttpResponse, http } from 'msw/http';
 import { Collection } from '@msw/data';
-import { mapToCollectionItem, notificationRequestSchema, seedNotificationRequest } from '../config/notifications.ts';
+import { notificationRequestSchema, seedNotificationRequest } from '../config/notifications.seed.ts';
+import { mapToCollectionItem } from '../config/notifications.ts';
 
 export const notificationRequestCollection = new Collection({ schema: notificationRequestSchema });
 await notificationRequestCollection.createMany(3, seedNotificationRequest);

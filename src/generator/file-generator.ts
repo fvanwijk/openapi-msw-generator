@@ -1,16 +1,25 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'fs';
-import { dirname, resolve } from 'path';
+import { basename, dirname, resolve } from 'path';
 
-import type { GenerationModel } from '../model/types.js';
+import type { GenerationModel, Import } from '../model/types.js';
 import {
   addMissingDeclarations,
   generateConfigFile,
   generateFactoriesFile,
+  generateSeedFile,
+  getConfigImports,
+  moveDeclarations,
 } from '../templates/config/config.js';
 import { generateHandlerFile } from '../templates/handler.js';
 import { generateMainFile } from '../templates/main.js';
 import { generateSchemaFile } from '../templates/schema.js';
-import { getConfigFileName } from '../utils/string-utils.js';
+import {
+  getCollectionItemTypeName,
+  getConfigFileName,
+  getSchemaVariableName,
+  getSeedFileName,
+  getSeedFunctionName,
+} from '../utils/string-utils.js';
 
 export async function generateFiles(model: GenerationModel): Promise<void> {
   const { config, files } = model;
@@ -52,25 +61,44 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
     );
     const pathParams = pathGroup?.pathParams || [];
 
-    const content = generateConfigFile(file, pathParams);
+    const seedFileName = getSeedFileName(file.fileName);
+    const seedFilePath = getSeedFileName(file.filePath);
 
-    // Keep the existing code, unless force is true
-    if (existsSync(filePath) && !config.force) {
-      const updated = addMissingDeclarations(
+    // Config files of older versions also held what the seed file holds now
+    if (existsSync(filePath) && !existsSync(seedFilePath) && !config.force) {
+      const result = moveDeclarations(
         readFileSync(filePath, 'utf-8'),
-        content,
-        file.imports,
+        [
+          getCollectionItemTypeName(file.schema.name),
+          getSchemaVariableName(file.schema.name),
+          getSeedFunctionName(file.schema.name),
+        ],
+        { source: `./${file.fileName}`, target: `./${seedFileName}` },
       );
-      if (updated) {
-        console.log(`  Adding missing code to ${file.fileName}`);
-        await writeFile(file.filePath, updated);
-      } else {
-        console.log(`  Skipping ${file.fileName} (already exists, use --force to overwrite)`);
+      if (result) {
+        console.log(`  Moving declarations from ${file.fileName} to ${seedFileName}`);
+        await writeFile(seedFilePath, result.moved);
+        await writeFile(file.filePath, result.kept);
+        if (result.borrowed.length) {
+          console.warn(
+            `  ⚠️  ${seedFileName} imports ${result.borrowed.join(', ')} from ${file.fileName}, so ${file.fileName} must not import its collection`,
+          );
+        }
       }
-      continue;
     }
 
-    await writeFile(file.filePath, content);
+    await writeScaffold(
+      seedFilePath,
+      generateSeedFile(file, pathParams),
+      file.imports,
+      config.force,
+    );
+    await writeScaffold(
+      file.filePath,
+      generateConfigFile(file, pathParams),
+      getConfigImports(file),
+      config.force,
+    );
   }
 
   if (files.factories) {
@@ -98,6 +126,29 @@ export async function generateFiles(model: GenerationModel): Promise<void> {
   await writeFile(files.main.filePath, mainContent);
 
   console.log('\n✅ Generation complete!');
+}
+
+// Keeps the existing code of an editable file, unless force is true
+async function writeScaffold(
+  filePath: string,
+  content: string,
+  imports: Import[],
+  force: boolean,
+): Promise<void> {
+  const resolvedPath = resolve(process.cwd(), filePath);
+
+  if (!existsSync(resolvedPath) || force) {
+    await writeFile(filePath, content);
+    return;
+  }
+
+  const updated = addMissingDeclarations(readFileSync(resolvedPath, 'utf-8'), content, imports);
+  if (updated) {
+    console.log(`  Adding missing code to ${basename(filePath)}`);
+    await writeFile(filePath, updated);
+  } else {
+    console.log(`  Skipping ${basename(filePath)} (already exists, use --force to overwrite)`);
+  }
 }
 
 async function writeFile(filePath: string, content: string): Promise<void> {

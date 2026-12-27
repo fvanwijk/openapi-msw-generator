@@ -2,7 +2,8 @@ import { Collection } from '@msw/data';
 import { HttpResponse, http } from 'msw/http';
 
 import type { Comment } from '../../generated/placeholderApi.ts';
-import { commentSchema, mapToQueryCondition, seedComment } from '../config/comments.ts';
+import { commentSchema, seedComment } from '../config/comments.seed.ts';
+import { mapToQueryCondition } from '../config/comments.ts';
 
 export const commentCollection = new Collection({ schema: commentSchema });
 await commentCollection.createMany(3, seedComment);

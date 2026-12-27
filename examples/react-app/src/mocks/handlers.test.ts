@@ -1,7 +1,7 @@
 import { setupServer } from 'msw/node';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { seedPost } from './config/posts.ts';
+import { seedPost } from './config/posts.seed.ts';
 import { postCollection } from './generated/posts.ts';
 import { handlers } from './handlers';
 import {
